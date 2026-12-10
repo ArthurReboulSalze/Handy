@@ -12,6 +12,7 @@ This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy) (base
 
 - **Multiple post-processing shortcuts.** Instead of one shortcut, you can build a list of them. Each row binds a key combination to one of your prompts and gives it a 3-letter tag. While you are recording, the tags appear above the overlay as small pink text chips — click one to apply that prompt to the dictation in flight. A tag you clicked stays underlined for the following dictations until you click it again, and a dictation started by a shortcut key shows its tag with an overline.
 - **Multiple custom API providers.** The API section lets you add as many custom providers as you want (any OpenAI- or Anthropic-compatible endpoint), each with its own name, base URL, API format, key and model. Switching between them is just a dropdown pick, and you can rename or delete them.
+- **Model-level clean transcript.** With models that support it (Cohere Transcribe 2), a "Clean Transcript" toggle makes the transcription model itself remove filler words, repeated words and false starts — locally and instantly, before any LLM post-processing. (This merges upstream PR [#2645](https://github.com/cjpais/Handy/pull/2645) by @kabrapratik28 — thanks!)
 - **Smoother settings.** Editing or removing a shortcut row can no longer fail and flash back, rows stay neatly aligned, and errors are shown as notices instead of failing silently.
 
 Everything else is upstream Handy, unchanged.
