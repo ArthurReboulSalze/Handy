@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Snabbkommando"
       },
+      "bindings": {
+        "title": "Genvägar för efterbehandling",
+        "description": "Koppla tangentkombinationer till prompter. Varje rads trebokstavstagg visas över inspelningsöverlagret medan du dikterar — klicka för att tillämpa den prompten på den pågående inspelningen.",
+        "add": "Lägg till en genväg",
+        "record": "Spela in en genväg",
+        "unassigned": "Otilldelad",
+        "tag": "Trebokstavstagg",
+        "show": "Visa denna tagg över inspelningsöverlagret",
+        "hide": "Dölj denna tagg över inspelningsöverlagret",
+        "remove": "Ta bort denna genväg (prompten behålls)",
+        "empty": "Ingen genväg ännu. Lägg till en för att tillämpa en prompt när du dikterar."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transkriberar...",
     "processing": "Bearbetar...",
-    "loadingModel": "Laddar modell..."
+    "loadingModel": "Laddar modell...",
+    "scrollTagsLeft": "Bläddra taggar åt vänster",
+    "scrollTagsRight": "Bläddra taggar åt höger"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

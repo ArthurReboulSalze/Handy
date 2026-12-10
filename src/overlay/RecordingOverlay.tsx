@@ -24,6 +24,15 @@ type OverlayState =
   | "notice"
   | "live_notice";
 
+/** One post-processing shortcut row rendered as an overlay tag chip. `name` is
+ * the prompt's name, for the tooltip. */
+interface OverlayTag {
+  id: string;
+  prompt_id: string;
+  tag: string;
+  name: string;
+}
+
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
 
@@ -43,10 +52,149 @@ const OVERLAY_FADE_MS = 300;
 // 13px padding on each side, the 16px badge and its 7px gap.
 const NOTICE_PILL_CHROME = 49;
 
+/** The scrollable row of post-processing tag chips shown above the card while
+ * a recording is in flight. Wheel input scrolls horizontally; ‹ › arrows appear
+ * only when the chips overflow. Two independent markers, so one chip can carry
+ * both: the row activated with the mouse is always underlined, and the row
+ * whose key binding drives the take is overlined. Clicking a chip hands it the
+ * take and keeps it for the following ones, until it is clicked again. */
+const TagChipsRow: React.FC<{
+  rows: OverlayTag[];
+  /** The row whose key binding drives this take, if any (overlined). */
+  keyBindingTagId: string | null;
+  /** The row the user activated with the mouse, if any (underlined). */
+  mouseTagId: string | null;
+  onSelect: (tagId: string) => void;
+}> = ({ rows, keyBindingTagId, mouseTagId, onSelect }) => {
+  const { t } = useTranslation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateNav = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 1);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+
+  useLayoutEffect(() => {
+    updateNav();
+  }, [rows]);
+
+  // Vertical wheel scrolls the chip row horizontally. Native, non-passive
+  // listener: React's onWheel can't preventDefault reliably.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      event.preventDefault();
+      el.scrollLeft += event.deltaY;
+    };
+    const onScroll = () => updateNav();
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [rows]);
+
+  if (rows.length === 0) return null;
+
+  const scrollBy = (direction: -1 | 1) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: direction * (el.clientWidth * 0.6),
+      behavior: "smooth",
+    });
+  };
+
+  // The two markers are independent: a row can be both the mouse pick and
+  // the one its own key binding called for this take.
+  const chipClass = (rowId: string) =>
+    [
+      "stag",
+      mouseTagId === rowId && "mouse-active",
+      keyBindingTagId === rowId && "binding-active",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+  return (
+    <div className="stags-wrap">
+      {canScrollLeft && (
+        <button
+          type="button"
+          className="stag-nav"
+          aria-label={t("overlay.scrollTagsLeft")}
+          onClick={() => scrollBy(-1)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M10 3 L5 8 L10 13"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      )}
+      <div className="stags" ref={scrollRef}>
+        {rows.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            className={chipClass(row.id)}
+            title={row.name}
+            aria-label={row.name}
+            onClick={() => onSelect(row.id)}
+          >
+            {row.tag}
+          </button>
+        ))}
+      </div>
+      {canScrollRight && (
+        <button
+          type="button"
+          className="stag-nav"
+          aria-label={t("overlay.scrollTagsRight")}
+          onClick={() => scrollBy(1)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M6 3 L11 8 L6 13"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+};
+
 const RecordingOverlay: React.FC = () => {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const [state, setState] = useState<OverlayState>("recording");
+  // Post-processing tag chips (one per shortcut row): shown above the pill
+  // while a recording is in flight. Two independent markers, tracked by row id
+  // so rows sharing a prompt can never light up together: `mouseTagId` is the
+  // row the user activated with the mouse (underlined; it stays for the
+  // following dictations until clicked again), `keyBindingTagId` the row whose
+  // key binding drives this take (overlined). The backend owns the selection
+  // and reports both on every take start and chip click.
+  const [tags, setTags] = useState<OverlayTag[]>([]);
+  const [keyBindingTagId, setKeyBindingTagId] = useState<string | null>(null);
+  const [mouseTagId, setMouseTagId] = useState<string | null>(null);
   // `Stream::play()` returning does not mean hardware callbacks are flowing.
   // Stay visually in an arming state until the backend processes the first
   // actual microphone sample chunk.
@@ -116,11 +264,39 @@ const RecordingOverlay: React.FC = () => {
         await syncLanguageFromSettings();
         // The Live panel flows downward from a top overlay and upward from a
         // bottom one; read the placement so the layout can flip to match.
+        // The same fetch refreshes the post-processing tag chips.
         try {
           const settings = await commands.getAppSettings();
           if (settings.status === "ok") {
             setPosition(
               settings.data.overlay_position === "top" ? "top" : "bottom",
+            );
+            // Chips exist only while post-processing is on. The mouse pick is
+            // read here as well, so its underline shows even if this take's
+            // selection event was missed (e.g. on the very first launch).
+            const enabled = settings.data.post_process_enabled ?? false;
+            const bindings = enabled
+              ? (settings.data.post_process_bindings ?? [])
+              : [];
+            setTags(
+              bindings
+                .filter(
+                  (row) => row.show_in_overlay && row.tag.trim().length > 0,
+                )
+                .map((row) => ({
+                  id: row.id,
+                  prompt_id: row.prompt_id,
+                  tag: row.tag,
+                  name:
+                    (settings.data.post_process_prompts ?? []).find(
+                      (prompt) => prompt.id === row.prompt_id,
+                    )?.name ?? row.tag,
+                })),
+            );
+            setMouseTagId(
+              enabled
+                ? (settings.data.post_process_active_binding_id ?? null)
+                : null,
             );
           }
         } catch {
@@ -146,8 +322,19 @@ const RecordingOverlay: React.FC = () => {
         fadeTimerRef.current = setTimeout(() => {
           setNotice(null);
           setStreamText({ committed: "", tentative: "" });
+          setTags([]);
         }, OVERLAY_FADE_MS);
       });
+
+      // The backend owns the selection and reports it when a take starts and
+      // on every chip click: the row whose key binding drives the take (if
+      // any) and the row activated with the mouse.
+      const unlistenSelection = await events.postProcessSelectionEvent.listen(
+        (event) => {
+          setKeyBindingTagId(event.payload.binding_id);
+          setMouseTagId(event.payload.persistent_id);
+        },
+      );
 
       const unlistenReady = await listen("recording-ready", () => {
         setElapsed(0);
@@ -212,6 +399,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenStream();
         unlistenPhase();
         unlistenModel();
+        unlistenSelection();
         clearTimeout(modelLoadTimerRef.current);
         clearTimeout(fadeTimerRef.current);
       };
@@ -355,6 +543,27 @@ const RecordingOverlay: React.FC = () => {
 
   // ---- Live overlay: a pill that sculpts open into a panel ----
   const liveNotice = state === "live_notice" ? shownNotice : null;
+  // Tag chips show only while a recording is actually listening: the compact
+  // recording pill, or the Live panel before it starts finalizing.
+  const tagsRow =
+    tags.length > 0 &&
+    (state === "recording" ||
+      (state === "streaming" && phase === "listening" && !liveNotice)) ? (
+      <TagChipsRow
+        rows={tags}
+        keyBindingTagId={keyBindingTagId}
+        mouseTagId={mouseTagId}
+        // The backend applies the click and reports the resulting selection
+        // through the selection event; the markers only follow that event, so
+        // they can never drift from what the take will actually use.
+        onSelect={(tagId) => {
+          commands.setRecordingPostProcessPrompt(tagId).catch((error) => {
+            // e.g. the recording already stopped, or post-processing is off.
+            console.error("Failed to switch post-processing prompt:", error);
+          });
+        }}
+      />
+    ) : null;
   if (state === "streaming" || liveNotice) {
     const hasText =
       streamText.committed.length > 0 || streamText.tentative.length > 0;
@@ -379,51 +588,56 @@ const RecordingOverlay: React.FC = () => {
     return (
       <div dir={direction} className={`ov-stage ${position}`}>
         {noticeProbe}
-        <div
-          key={session}
-          className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
-            isVisible ? "" : "leaving"
-          } ${noticeClass}`}
-          style={liveNotice && !open ? { width: noticeWidth } : undefined}
-          onClick={dismissNotice}
-        >
-          <div className="stext">
-            <div className="stext-clip">
-              <div
-                className={`stext-cap ${overflowing ? "overflowing" : ""}`}
-                ref={capRef}
-                onScroll={handleStreamScroll}
-              >
-                <p>
-                  {loadingNotice && (
-                    <span className="sloading">
-                      {t("overlay.loadingModel")}
+        <div className="ov-stack">
+          {tagsRow}
+          <div
+            key={session}
+            className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
+              isVisible ? "" : "leaving"
+            } ${noticeClass}`}
+            style={liveNotice && !open ? { width: noticeWidth } : undefined}
+            onClick={dismissNotice}
+          >
+            <div className="stext">
+              <div className="stext-clip">
+                <div
+                  className={`stext-cap ${overflowing ? "overflowing" : ""}`}
+                  ref={capRef}
+                  onScroll={handleStreamScroll}
+                >
+                  <p>
+                    {loadingNotice && (
+                      <span className="sloading">
+                        {t("overlay.loadingModel")}
+                      </span>
+                    )}
+                    {noticeText && (
+                      <span className="ndetail">{noticeText}</span>
+                    )}
+                    <span className="committed">
+                      {streamText.committed ? streamText.committed + " " : ""}
                     </span>
-                  )}
-                  {noticeText && <span className="ndetail">{noticeText}</span>}
-                  <span className="committed">
-                    {streamText.committed ? streamText.committed + " " : ""}
-                  </span>
-                  <span className="tentative">{streamText.tentative}</span>
-                  {/* Drop the blinking caret once finalizing — it's no longer
-                      capturing, and a static spinner conveys the work. */}
-                  {!working && !loadingNotice && !liveNotice && (
-                    <span className="scaret" />
-                  )}
-                </p>
+                    <span className="tentative">{streamText.tentative}</span>
+                    {/* Drop the blinking caret once finalizing — it's no longer
+                        capturing, and a static spinner conveys the work. */}
+                    {!working && !loadingNotice && !liveNotice && (
+                      <span className="scaret" />
+                    )}
+                  </p>
+                </div>
               </div>
             </div>
+            {liveNotice
+              ? noticeRow
+              : working
+                ? workingRow(
+                    workKind === "polishing"
+                      ? t("overlay.processing")
+                      : transcribingLabel,
+                    true,
+                  )
+                : listeningRow(open, true)}
           </div>
-          {liveNotice
-            ? noticeRow
-            : working
-              ? workingRow(
-                  workKind === "polishing"
-                    ? t("overlay.processing")
-                    : transcribingLabel,
-                  true,
-                )
-              : listeningRow(open, true)}
         </div>
       </div>
     );
@@ -442,16 +656,19 @@ const RecordingOverlay: React.FC = () => {
       className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
     >
       {noticeProbe}
-      <div
-        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
-        style={shownNotice ? { width: noticeWidth } : undefined}
-        onClick={dismissNotice}
-      >
-        {shownNotice
-          ? noticeRow
-          : working
-            ? workingRow(workLabel, true)
-            : listeningRow(false, true)}
+      <div className="ov-stack">
+        {tagsRow}
+        <div
+          className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
+          style={shownNotice ? { width: noticeWidth } : undefined}
+          onClick={dismissNotice}
+        >
+          {shownNotice
+            ? noticeRow
+            : working
+              ? workingRow(workLabel, true)
+              : listeningRow(false, true)}
+        </div>
       </div>
     </div>
   );

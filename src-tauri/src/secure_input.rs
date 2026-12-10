@@ -480,15 +480,28 @@ mod imp {
                 if id == "cancel" && !state.cancel_requested.load(Ordering::SeqCst) {
                     continue;
                 }
-                if id == "transcribe_with_post_process" && !settings.post_process_enabled {
-                    continue;
-                }
 
                 match plan_fallback_binding(id, binding) {
                     ShadowPlan::Immune => immune += 1,
                     ShadowPlan::Uncovered => next.uncovered.push(id.clone()),
                     ShadowPlan::Shadow { shadow, degraded } => {
                         wanted.push((id.clone(), shadow, degraded))
+                    }
+                }
+            }
+
+            // Post-processing binding rows live outside the bindings map but
+            // need the same Secure Input treatment.
+            for row in &settings.post_process_bindings {
+                if !settings.post_process_enabled || row.binding.trim().is_empty() {
+                    continue;
+                }
+                let binding = row.to_shortcut_binding();
+                match plan_fallback_binding(&row.id, &binding) {
+                    ShadowPlan::Immune => immune += 1,
+                    ShadowPlan::Uncovered => next.uncovered.push(row.id.clone()),
+                    ShadowPlan::Shadow { shadow, degraded } => {
+                        wanted.push((row.id.clone(), shadow, degraded))
                     }
                 }
             }

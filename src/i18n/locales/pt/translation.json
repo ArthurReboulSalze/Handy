@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Tecla de atalho"
       },
+      "bindings": {
+        "title": "Atalhos de pós-processamento",
+        "description": "Vincule combinações de teclas a prompts. A etiqueta de 3 letras de cada linha aparece sobre a sobreposição de gravação enquanto dita; clique para aplicar esse prompt à gravação em curso.",
+        "add": "Adicionar um atalho",
+        "record": "Gravar um atalho",
+        "unassigned": "Não atribuído",
+        "tag": "Etiqueta de 3 letras",
+        "show": "Mostrar esta etiqueta sobre a sobreposição de gravação",
+        "hide": "Ocultar esta etiqueta sobre a sobreposição de gravação",
+        "remove": "Remover este atalho (o prompt é mantido)",
+        "empty": "Ainda não há atalhos. Adicione um para aplicar um prompt ao ditar."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transcrevendo...",
     "processing": "Processando...",
-    "loadingModel": "Carregando modelo..."
+    "loadingModel": "Carregando modelo...",
+    "scrollTagsLeft": "Rolar etiquetas para a esquerda",
+    "scrollTagsRight": "Rolar etiquetas para a direita"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

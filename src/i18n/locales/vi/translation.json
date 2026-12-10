@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Phím tắt"
       },
+      "bindings": {
+        "title": "Phím tắt hậu xử lý",
+        "description": "Gắn tổ hợp phím với lời nhắc. Thẻ ba chữ cái của mỗi dòng hiển thị phía trên lớp phủ ghi âm khi bạn đọc chính tả — nhấp vào để áp dụng lời nhắc đó cho bản ghi đang thực hiện.",
+        "add": "Thêm phím tắt",
+        "record": "Ghi lại phím tắt",
+        "unassigned": "Chưa gán",
+        "tag": "Thẻ ba chữ cái",
+        "show": "Hiển thị thẻ này phía trên lớp phủ ghi âm",
+        "hide": "Ẩn thẻ này phía trên lớp phủ ghi âm",
+        "remove": "Gỡ bỏ phím tắt này (giữ nguyên lời nhắc)",
+        "empty": "Chưa có phím tắt. Thêm một phím để áp dụng lời nhắc khi đọc chính tả."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Đang chuyển đổi...",
     "processing": "Đang xử lý...",
-    "loadingModel": "Đang tải mô hình..."
+    "loadingModel": "Đang tải mô hình...",
+    "scrollTagsLeft": "Cuộn thẻ sang trái",
+    "scrollTagsRight": "Cuộn thẻ sang phải"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

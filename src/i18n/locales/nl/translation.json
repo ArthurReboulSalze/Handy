@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Sneltoets"
       },
+      "bindings": {
+        "title": "Post-processing-sneltoetsen",
+        "description": "Koppel sneltoetscombinaties aan prompts. De tag van 3 letters van elke rij verschijnt tijdens het dicteren boven de opname-overlay; klik erop om die prompt op de lopende opname toe te passen.",
+        "add": "Sneltoets toevoegen",
+        "record": "Sneltoets opnemen",
+        "unassigned": "Niet toegewezen",
+        "tag": "Tag van 3 letters",
+        "show": "Deze tag boven de opname-overlay tonen",
+        "hide": "Deze tag boven de opname-overlay verbergen",
+        "remove": "Deze sneltoets verwijderen (de prompt blijft behouden)",
+        "empty": "Nog geen sneltoets. Voeg er een toe om tijdens het dicteren een prompt toe te passen."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transcriberen...",
     "processing": "Verwerken...",
-    "loadingModel": "Model laden..."
+    "loadingModel": "Model laden...",
+    "scrollTagsLeft": "Tags naar links scrollen",
+    "scrollTagsRight": "Tags naar rechts scrollen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

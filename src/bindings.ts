@@ -336,6 +336,36 @@ async setPostProcessSelectedPrompt(id: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Replace the whole post-processing binding list: persist it and resync the
+ * registered shortcuts (rows dropped or emptied are unregistered, new or
+ * changed combinations are registered). Returns the effective rows so the
+ * frontend can adopt them. On a failure the previous registrations are
+ * restored and the error is returned, mirroring `change_binding`.
+ */
+async setPostProcessBindings(bindings: PostProcessBinding[]) : Promise<Result<PostProcessBinding[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_post_process_bindings", { bindings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Chip click from the recording overlay. Selecting a row applies its prompt
+ * to the recording in flight AND keeps it active for every following
+ * dictation (`post_process_active_binding_id`) until the same chip is clicked
+ * again. Fails when nothing is being recorded, so a stale chip click can
+ * never influence a later take.
+ */
+async setRecordingPostProcessPrompt(bindingId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_recording_post_process_prompt", { bindingId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_custom_words", { words }) };
@@ -1029,10 +1059,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 }
 },
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -1066,6 +1094,7 @@ async dismissOverlayNotice() : Promise<void> {
 export const events = __makeEvents__<{
 historyUpdatePayload: HistoryUpdatePayload,
 noticesChanged: NoticesChanged,
+postProcessSelectionEvent: PostProcessSelectionEvent,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
@@ -1074,6 +1103,7 @@ transcriptionJob: TranscriptionJob
 }>({
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
+postProcessSelectionEvent: "post-process-selection-event",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
@@ -1132,7 +1162,21 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; 
+/**
+ * Shortcut list for post-processing: each row binds a key combination to
+ * a prompt and carries the overlay tag. Replaces the pre-migration single
+ * `transcribe_with_post_process` binding — `apply_settings_migrations`
+ * folds that binding and the selected prompt into the first row.
+ */
+post_process_bindings?: PostProcessBinding[]; 
+/**
+ * The binding row activated from the recording overlay's tag chips, if
+ * any. Clicking a chip selects it and every dictation is post-processed
+ * with that row's prompt until the chip is clicked again (or another one
+ * is picked) — bindings are not required for this to work.
+ */
+post_process_active_binding_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1392,7 +1436,53 @@ export type PostProcessApiFormat =
  * Anthropic Messages (`/messages`)
  */
 "anthropic"
+/**
+ * One row of the post-processing shortcut list: a key combination bound to a
+ * prompt, plus the 3-letter tag shown above the recording overlay. Rows are
+ * registered dynamically; prompts are shared, so removing a row never
+ * deletes a prompt.
+ */
+export type PostProcessBinding = { 
+/**
+ * Unique, stable id (`post_process_binding_*`) used as the shortcut's
+ * binding id at registration time.
+ */
+id: string; 
+/**
+ * Key combination (e.g. `"ctrl+9"`). Empty means "not bound yet": the row
+ * stays editable but is never registered as a global shortcut.
+ */
+binding: string; 
+/**
+ * The prompt applied to transcriptions started by this row.
+ */
+prompt_id: string; 
+/**
+ * Up to 3 characters shown on the overlay chip. Empty hides the chip.
+ */
+tag: string; 
+/**
+ * Whether the chip is visible above the recording overlay. The shortcut
+ * keeps working either way; this only controls the on-screen tag.
+ */
+show_in_overlay?: boolean }
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
+/**
+ * Which post-processing binding row the in-flight recording will use, and
+ * which one the user persistently activated from the chips. Emitted when a
+ * session starts (a binding row overrides the persistent one for the take)
+ * and whenever a chip is clicked, so the overlay can underline the persistent
+ * pick and overline the row this take actually uses.
+ */
+export type PostProcessSelectionEvent = { 
+/**
+ * The row this recording will be post-processed with.
+ */
+binding_id: string | null; 
+/**
+ * The row the user persistently activated with the mouse, if any.
+ */
+persistent_id: string | null }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */

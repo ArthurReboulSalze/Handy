@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Tasto di scelta rapida"
       },
+      "bindings": {
+        "title": "Scorciatoie di post-elaborazione",
+        "description": "Collega combinazioni di tasti ai prompt. L'etichetta di 3 lettere di ogni riga appare sopra la sovrimpressione di registrazione durante il dettato: cliccala per applicare quel prompt alla registrazione in corso.",
+        "add": "Aggiungi una scorciatoia",
+        "record": "Registra una scorciatoia",
+        "unassigned": "Non assegnato",
+        "tag": "Etichetta di 3 lettere",
+        "show": "Mostra questa etichetta sopra la sovrimpressione di registrazione",
+        "hide": "Nascondi questa etichetta sopra la sovrimpressione di registrazione",
+        "remove": "Rimuovi questa scorciatoia (il prompt viene conservato)",
+        "empty": "Nessuna scorciatoia. Aggiungine una per applicare un prompt durante il dettato."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Trascrizione...",
     "processing": "Elaborazione...",
-    "loadingModel": "Caricamento del modello..."
+    "loadingModel": "Caricamento del modello...",
+    "scrollTagsLeft": "Scorri le etichette a sinistra",
+    "scrollTagsRight": "Scorri le etichette a destra"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

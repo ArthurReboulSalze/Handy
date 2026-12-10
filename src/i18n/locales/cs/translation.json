@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Klávesová zkratka"
       },
+      "bindings": {
+        "title": "Zkratky následného zpracování",
+        "description": "Připojte klávesové zkratky k promptům. Třípísmenný štítek každého řádku se při diktování zobrazuje nad překryvem nahrávání — kliknutím použijete tento prompt na probíhající nahrávání.",
+        "add": "Přidat zkratku",
+        "record": "Nahrát zkratku",
+        "unassigned": "Nepřiřazeno",
+        "tag": "Třípísmenný štítek",
+        "show": "Zobrazit tento štítek nad překryvem nahrávání",
+        "hide": "Skrýt tento štítek nad překryvem nahrávání",
+        "remove": "Odebrat tuto zkratku (prompt zůstává zachován)",
+        "empty": "Zatím žádná zkratka. Přidejte jednu, aby se prompt použil při diktování."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Přepisuji...",
     "processing": "Zpracovávám...",
-    "loadingModel": "Načítání modelu..."
+    "loadingModel": "Načítání modelu...",
+    "scrollTagsLeft": "Posunout štítky doleva",
+    "scrollTagsRight": "Posunout štítky doprava"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

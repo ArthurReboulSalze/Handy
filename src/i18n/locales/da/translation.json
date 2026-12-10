@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Genvejstast"
       },
+      "bindings": {
+        "title": "Post-processing-genveje",
+        "description": "Bind tastekombinationer til prompts. Hver rækkes 3-bogstavs-tag vises over optageoverlejringen, mens du dikterer — klik for at anvende det prompt på den igangværende optagelse.",
+        "add": "Tilføj en genvej",
+        "record": "Optag en genvej",
+        "unassigned": "Ikke tildelt",
+        "tag": "3-bogstavs-tag",
+        "show": "Vis dette tag over optageoverlejringen",
+        "hide": "Skjul dette tag over optageoverlejringen",
+        "remove": "Fjern denne genvej (prompten bevares)",
+        "empty": "Ingen genvej endnu. Tilføj en for at anvende et prompt under diktering."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
-    "loadingModel": "Indlæser model..."
+    "loadingModel": "Indlæser model...",
+    "scrollTagsLeft": "Rul tags til venstre",
+    "scrollTagsRight": "Rul tags til højre"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

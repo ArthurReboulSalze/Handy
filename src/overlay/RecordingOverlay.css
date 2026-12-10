@@ -32,6 +32,9 @@
   --ov-open-w: 392px; /* Live panel, expanded */
   --ov-base-h: 40px; /* control-row height (.sbase) */
   --ov-cap-max-h: 64px; /* max height of the scrolling live-text region */
+  /* Chip row backdrop (85% of the app surface). Needs a copy in the
+     @supports block below. */
+  --stag-bg: color-mix(in srgb, var(--s-surface) 85%, transparent);
 }
 
 /* No color-mix() in old WebKit; see the fallback in theme.css. */
@@ -39,17 +42,22 @@
   :root {
     /* Opaque instead of 98%: looks the same. */
     --s-surface: var(--color-background);
+    /* 98% surface at 85% mix: 83.3% of the theme background. */
+    --stag-bg: rgba(251, 251, 251, 0.833);
     --s-accent-soft: rgba(250, 162, 202, 0.2); /* light logo-primary at 20% */
   }
   @media (prefers-color-scheme: dark) {
     :root {
+      --stag-bg: rgba(44, 43, 41, 0.833);
       --s-accent-soft: rgba(242, 140, 187, 0.2); /* dark logo-primary at 20% */
     }
   }
   :root[data-theme="light"] {
+    --stag-bg: rgba(251, 251, 251, 0.833);
     --s-accent-soft: rgba(250, 162, 202, 0.2);
   }
   :root[data-theme="dark"] {
+    --stag-bg: rgba(44, 43, 41, 0.833);
     --s-accent-soft: rgba(242, 140, 187, 0.2);
   }
 }
@@ -115,6 +123,109 @@
   /* Top-anchor short text just under the pill; on overflow the cap still pins to
      the bottom (newest visible) and older lines fade off the top, same as bottom. */
   margin: 0;
+}
+
+/* ============================================================
+   Post-processing tag chips — a scrollable row of 3-letter tags floating above
+   the card while a recording is listening. Clicking one picks its prompt for
+   the recording in flight; the active chip fills with the accent pink. The
+   native window (overlay.rs) carries the extra height this row needs; when the
+   row is hidden the space is transparent slack, so nothing else moves.
+   ============================================================ */
+.ov-stack {
+  /* Chips + card stack toward the anchored screen edge; the stage keeps the
+     edge anchoring and horizontal centering, same as a bare .scard child. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.stags-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
+.stags {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+  padding: 0 2px;
+}
+.stags::-webkit-scrollbar {
+  display: none;
+}
+/* Resting chips are bare pink letters — no pill, no backdrop, no button chrome —
+   so the row reads as text floating above the card. Selection is marked with a
+   single hairline instead of any ring, and the two markers are independent:
+   underline = the row activated with the mouse (it stays for the following
+   dictations), overline = the row its key binding called for this take. */
+.stag {
+  /* Reset the user-agent button chrome (border, face, radius, font): the chip
+     must read as plain text, not a boxed control. */
+  appearance: none;
+  flex: none;
+  /* The same box in every state, with room above the glyphs for the overline,
+     so marking a chip never resizes it or moves the row. */
+  padding: 4px 5px 2px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--s-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  cursor: pointer;
+  color: var(--s-accent);
+}
+/* Hovering an unmarked chip previews the mouse marker, faintly. A marked chip
+   keeps its marker as is, so hovering never swaps one marker for another. */
+.stag:not(.mouse-active):not(.binding-active):hover {
+  text-decoration-line: underline;
+  text-decoration-color: var(--s-accent-soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.stag.mouse-active {
+  text-decoration-line: underline;
+  text-decoration-color: var(--s-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.stag.binding-active {
+  text-decoration-line: overline;
+  text-decoration-color: var(--s-accent);
+  text-decoration-thickness: 1.5px;
+}
+.stag.mouse-active.binding-active {
+  text-decoration-line: underline overline;
+}
+.stag-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--s-border);
+  background: var(--stag-bg);
+  color: var(--s-muted);
+  cursor: pointer;
+}
+.stag-nav svg {
+  width: 11px;
+  height: 11px;
+}
+.stag-nav:hover {
+  color: var(--s-accent);
+  border-color: var(--s-accent);
 }
 
 /* Shared base card. Flat: theme surface + hairline border, no shadow or blur. */

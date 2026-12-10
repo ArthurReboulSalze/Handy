@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Kısayol Tuşu"
       },
+      "bindings": {
+        "title": "Son işleme kısayolları",
+        "description": "Tuş kombinasyonlarını istemlere bağlayın. Her satırın 3 harfli etiketi dikte sırasında kayıt katmanının üzerinde görünür — devam eden kayda o istemi uygulamak için tıklayın.",
+        "add": "Kısayol ekle",
+        "record": "Kısayol kaydet",
+        "unassigned": "Atanmamış",
+        "tag": "3 harfli etiket",
+        "show": "Bu etiketi kayıt katmanının üzerinde göster",
+        "hide": "Bu etiketi kayıt katmanının üzerinde gizle",
+        "remove": "Bu kısayolu kaldır (istem korunur)",
+        "empty": "Henüz kısayol yok. Dikte sırasında istem uygulamak için bir tane ekleyin."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
     "processing": "İşleniyor...",
-    "loadingModel": "Model yükleniyor..."
+    "loadingModel": "Model yükleniyor...",
+    "scrollTagsLeft": "Etiketleri sola kaydır",
+    "scrollTagsRight": "Etiketleri sağa kaydır"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

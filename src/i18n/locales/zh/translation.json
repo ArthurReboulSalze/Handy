@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "快捷键"
       },
+      "bindings": {
+        "title": "后处理快捷键",
+        "description": "将按键组合绑定到提示词。听写时，每行的三字母标签会显示在录音悬浮窗上方——点击即可将该提示词应用到当前录音。",
+        "add": "添加快捷键",
+        "record": "录制快捷键",
+        "unassigned": "未分配",
+        "tag": "三字母标签",
+        "show": "在录音悬浮窗上方显示此标签",
+        "hide": "在录音悬浮窗上方隐藏此标签",
+        "remove": "移除此快捷键（保留提示词）",
+        "empty": "尚无快捷键。添加一个即可在听写时应用提示词。"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "正在转录...",
     "processing": "处理中...",
-    "loadingModel": "正在加载模型..."
+    "loadingModel": "正在加载模型...",
+    "scrollTagsLeft": "向左滚动标签",
+    "scrollTagsRight": "向右滚动标签"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

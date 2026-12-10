@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "단축키"
       },
+      "bindings": {
+        "title": "후처리 단축키",
+        "description": "키 조합을 프롬프트에 연결합니다. 각 행의 3글자 태그는 받아쓰기 중 녹음 오버레이 위에 표시되며, 클릭하면 해당 프롬프트가 진행 중인 녹음에 적용됩니다.",
+        "add": "단축키 추가",
+        "record": "단축키 기록",
+        "unassigned": "할당되지 않음",
+        "tag": "3글자 태그",
+        "show": "녹음 오버레이 위에 이 태그 표시",
+        "hide": "녹음 오버레이 위에서 이 태그 숨기기",
+        "remove": "이 단축키 제거 (프롬프트는 유지됨)",
+        "empty": "아직 단축키가 없습니다. 하나를 추가하면 받아쓰기 중 프롬프트를 적용할 수 있습니다."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "텍스트로 변환 중...",
     "processing": "처리 중...",
-    "loadingModel": "모델 로딩 중..."
+    "loadingModel": "모델 로딩 중...",
+    "scrollTagsLeft": "태그를 왼쪽으로 스크롤",
+    "scrollTagsRight": "태그를 오른쪽으로 스크롤"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Billentyűparancs"
       },
+      "bindings": {
+        "title": "Utófeldolgozó gyorsbillentyűk",
+        "description": "Rendeljen billentyűkombinációkat promptokhoz. Minden sor hárombetűs címkéje a felvételi rétegen jelenik meg diktálás közben — kattintson rá, hogy a prompt a folyamatban lévő felvételre kerüljön.",
+        "add": "Gyorsbillentyű hozzáadása",
+        "record": "Gyorsbillentyű felvétele",
+        "unassigned": "Nincs hozzárendelve",
+        "tag": "Hárombetűs címke",
+        "show": "Címke megjelenítése a felvételi rétegen",
+        "hide": "Címke elrejtése a felvételi rétegen",
+        "remove": "Gyorsbillentyű eltávolítása (a prompt megmarad)",
+        "empty": "Még nincs gyorsbillentyű. Adjon hozzá egyet, hogy promptot alkalmazzon diktálás közben."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Átírás...",
     "processing": "Feldolgozás...",
-    "loadingModel": "Modell betöltése..."
+    "loadingModel": "Modell betöltése...",
+    "scrollTagsLeft": "Címkék görgetése balra",
+    "scrollTagsRight": "Címkék görgetése jobbra"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 billentyűparancsot blokkolhat",

@@ -94,6 +94,61 @@ pub struct LLMPrompt {
     pub prompt: String,
 }
 
+/// Stable id prefix of every dynamically registered post-processing shortcut
+/// row. The shortcut backends and the transcription coordinator use it to tell
+/// these rows apart from the fixed bindings (`transcribe`, `cancel`, ...).
+pub const POST_PROCESS_BINDING_PREFIX: &str = "post_process_binding_";
+
+/// One row of the post-processing shortcut list: a key combination bound to a
+/// prompt, plus the 3-letter tag shown above the recording overlay. Rows are
+/// registered dynamically; prompts are shared, so removing a row never
+/// deletes a prompt.
+#[derive(Serialize, Deserialize, Debug, Clone, Type)]
+pub struct PostProcessBinding {
+    /// Unique, stable id (`post_process_binding_*`) used as the shortcut's
+    /// binding id at registration time.
+    pub id: String,
+    /// Key combination (e.g. `"ctrl+9"`). Empty means "not bound yet": the row
+    /// stays editable but is never registered as a global shortcut.
+    pub binding: String,
+    /// The prompt applied to transcriptions started by this row.
+    pub prompt_id: String,
+    /// Up to 3 characters shown on the overlay chip. Empty hides the chip.
+    pub tag: String,
+    /// Whether the chip is visible above the recording overlay. The shortcut
+    /// keeps working either way; this only controls the on-screen tag.
+    #[serde(default = "default_post_process_binding_show_in_overlay")]
+    pub show_in_overlay: bool,
+}
+
+fn default_post_process_binding_show_in_overlay() -> bool {
+    true
+}
+
+impl PostProcessBinding {
+    /// The `ShortcutBinding` shape the registration backends take. Rows never
+    /// appear in `AppSettings.bindings`, so `default_binding` is meaningless.
+    pub fn to_shortcut_binding(&self) -> ShortcutBinding {
+        ShortcutBinding {
+            id: self.id.clone(),
+            name: "Post-Processing Binding".to_string(),
+            description: "Applies this row's prompt after transcription.".to_string(),
+            default_binding: String::new(),
+            current_binding: self.binding.clone(),
+        }
+    }
+}
+
+/// First three alphanumeric characters of a name, uppercased — the default
+/// overlay tag derived for a post-processing binding row ("FR2EN H" → "FR2").
+pub fn derive_post_process_tag(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(3)
+        .collect::<String>()
+        .to_uppercase()
+}
+
 /// Request format a post-processing endpoint speaks. Built-in providers have a
 /// fixed format; only the custom provider lets the user change it.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq, Type)]
@@ -497,6 +552,18 @@ pub struct AppSettings {
     pub post_process_prompts: Vec<LLMPrompt>,
     #[serde(default)]
     pub post_process_selected_prompt_id: Option<String>,
+    /// Shortcut list for post-processing: each row binds a key combination to
+    /// a prompt and carries the overlay tag. Replaces the pre-migration single
+    /// `transcribe_with_post_process` binding — `apply_settings_migrations`
+    /// folds that binding and the selected prompt into the first row.
+    #[serde(default)]
+    pub post_process_bindings: Vec<PostProcessBinding>,
+    /// The binding row activated from the recording overlay's tag chips, if
+    /// any. Clicking a chip selects it and every dictation is post-processed
+    /// with that row's prompt until the chip is clicked again (or another one
+    /// is picked) — bindings are not required for this to work.
+    #[serde(default)]
+    pub post_process_active_binding_id: Option<String>,
     #[serde(default)]
     pub mute_while_recording: bool,
     #[serde(default)]
@@ -986,17 +1053,9 @@ pub fn get_default_settings() -> AppSettings {
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_post_process_shortcut = "alt+shift+space";
 
-    bindings.insert(
-        "transcribe_with_post_process".to_string(),
-        ShortcutBinding {
-            id: "transcribe_with_post_process".to_string(),
-            name: "Transcribe with Post-Processing".to_string(),
-            description: "Converts your speech into text and applies AI post-processing."
-                .to_string(),
-            default_binding: default_post_process_shortcut.to_string(),
-            current_binding: default_post_process_shortcut.to_string(),
-        },
-    );
+    // The single post-processing shortcut lives in `post_process_bindings`
+    // now; there is no `transcribe_with_post_process` entry in the bindings
+    // map anymore (upgrading stores are migrated to a binding row).
     bindings.insert(
         "cancel".to_string(),
         ShortcutBinding {
@@ -1050,6 +1109,14 @@ pub fn get_default_settings() -> AppSettings {
         post_process_models: default_post_process_models(),
         post_process_prompts: default_post_process_prompts(),
         post_process_selected_prompt_id: None,
+        post_process_bindings: vec![PostProcessBinding {
+            id: format!("{POST_PROCESS_BINDING_PREFIX}default"),
+            binding: default_post_process_shortcut.to_string(),
+            prompt_id: default_post_process_prompts()[0].id.clone(),
+            tag: derive_post_process_tag(&default_post_process_prompts()[0].name),
+            show_in_overlay: true,
+        }],
+        post_process_active_binding_id: None,
         mute_while_recording: false,
         append_trailing_space: false,
         app_language: default_app_language(),
@@ -1106,6 +1173,14 @@ impl AppSettings {
         self.post_process_providers
             .iter()
             .find(|provider| provider.id == provider_id)
+    }
+
+    /// The prompt a transcription should be post-processed with: the prompt a
+    /// post-processing binding row names when one drives the take, else the
+    /// globally selected prompt. An id that names no prompt resolves to None.
+    pub fn resolve_post_process_prompt(&self, override_id: Option<&str>) -> Option<&LLMPrompt> {
+        let id = override_id.or(self.post_process_selected_prompt_id.as_deref())?;
+        self.post_process_prompts.iter().find(|p| p.id == id)
     }
 
     pub fn post_process_provider_mut(
@@ -1368,6 +1443,39 @@ fn apply_settings_migrations(
         } else {
             OverlayStyle::Live
         };
+        updated = true;
+    }
+
+    // One-time post-processing bindings migration (only while the new key is
+    // absent): fold the single `transcribe_with_post_process` binding and the
+    // selected prompt into the first row of `post_process_bindings`. The old
+    // entry is removed from the bindings map so it disappears from the
+    // shortcut settings and can never be double-registered.
+    if settings_value.get("post_process_bindings").is_none() {
+        let legacy_binding = settings
+            .bindings
+            .get("transcribe_with_post_process")
+            .map(|binding| binding.current_binding.clone())
+            .unwrap_or_default();
+        let prompt_id = settings
+            .post_process_selected_prompt_id
+            .clone()
+            .or_else(|| settings.post_process_prompts.first().map(|p| p.id.clone()))
+            .unwrap_or_else(|| default_post_process_prompts()[0].id.clone());
+        let tag = settings
+            .post_process_prompts
+            .iter()
+            .find(|p| p.id == prompt_id)
+            .map(|p| derive_post_process_tag(&p.name))
+            .unwrap_or_default();
+        settings.post_process_bindings = vec![PostProcessBinding {
+            id: format!("{POST_PROCESS_BINDING_PREFIX}default"),
+            binding: legacy_binding,
+            prompt_id,
+            tag,
+            show_in_overlay: true,
+        }];
+        settings.bindings.remove("transcribe_with_post_process");
         updated = true;
     }
 
@@ -1695,6 +1803,22 @@ mod tests {
         // matching legacy mode rather than the new hold-or-toggle default.
         assert_eq!(settings.shortcut_activation, ShortcutActivation::Toggle);
         assert_eq!(settings.transcribe_gpu_device, None);
+
+        // The single post-processing shortcut is folded into the first
+        // binding row; the old entry leaves the bindings map for good.
+        assert_eq!(settings.post_process_bindings.len(), 1);
+        assert_eq!(
+            settings.post_process_bindings[0].binding,
+            "option+shift+space"
+        );
+        // No prompt was selected ("post_process_selected_prompt_id": null),
+        // so the row falls back to the first prompt and derives its tag.
+        assert_eq!(settings.post_process_bindings[0].prompt_id, "default");
+        assert_eq!(settings.post_process_bindings[0].tag, "DEF");
+        assert!(settings.post_process_bindings[0].show_in_overlay);
+        assert!(!settings
+            .bindings
+            .contains_key("transcribe_with_post_process"));
     }
 
     #[test]
@@ -1747,7 +1871,7 @@ mod tests {
             "ctrl+alt+space"
         );
         assert_eq!(
-            defaults.bindings["transcribe_with_post_process"].current_binding,
+            defaults.post_process_bindings[0].binding,
             "ctrl+alt+shift+space",
         );
     }
@@ -2084,7 +2208,10 @@ mod tests {
             "overlay_style": "live",
             "chinese_script": "as_transcribed",
             "transcribe_accelerator": "gpu",
-            "transcribe_gpu_device": settings.transcribe_gpu_device
+            "transcribe_gpu_device": settings.transcribe_gpu_device,
+            // Presence alone marks the post-processing bindings migration as
+            // done; the value is irrelevant to it.
+            "post_process_bindings": []
         });
 
         assert!(!apply_settings_migrations(&mut settings, &raw));

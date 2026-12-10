@@ -19,15 +19,18 @@ use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::managers::audio::AudioRecordingManager;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID;
 use crate::settings::{
     self, get_settings, AutoSubmitKey, ChineseScript, ClipboardHandling, KeyboardImplementation,
     LLMPrompt, LanguageDetectionMode, OverlayPosition, OverlayStyle, PasteMethod,
-    ShortcutActivation, ShortcutBinding, SoundTheme, Theme, TypingTool, VadBackend,
-    APPLE_INTELLIGENCE_PROVIDER_ID,
+    PostProcessBinding, ShortcutActivation, ShortcutBinding, SoundTheme, Theme, TypingTool,
+    VadBackend, APPLE_INTELLIGENCE_PROVIDER_ID,
 };
 use crate::tray;
+use std::sync::Arc;
+use tauri_specta::Event;
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
@@ -36,9 +39,10 @@ pub fn init_shortcuts(app: &AppHandle) {
     let user_settings = settings::load_or_create_app_settings(app);
 
     // Check which implementation to use
-    match user_settings.keyboard_implementation {
+    let effective_implementation = match user_settings.keyboard_implementation {
         KeyboardImplementation::Tauri => {
             tauri_impl::init_shortcuts(app);
+            user_settings.keyboard_implementation
         }
         KeyboardImplementation::HandyKeys => {
             if let Err(e) = handy_keys::init_shortcuts(app) {
@@ -52,12 +56,20 @@ pub fn init_shortcuts(app: &AppHandle) {
                 settings::write_settings(app, settings);
 
                 tauri_impl::init_shortcuts(app);
+                KeyboardImplementation::Tauri
+            } else {
+                user_settings.keyboard_implementation
             }
         }
         KeyboardImplementation::None => {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
+            user_settings.keyboard_implementation
         }
-    }
+    };
+
+    // Post-processing binding rows are not part of the default bindings map;
+    // register them on top of it for whichever implementation won.
+    register_post_process_rows(app, effective_implementation);
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
@@ -287,7 +299,7 @@ pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, Stri
 /// Unregister every binding while the user is recording a new shortcut in
 /// the UI, so no existing shortcut can fire — or swallow the keystrokes —
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
-/// by the recording lifecycle.
+/// by the recording lifecycle. Post-processing rows are unregistered too.
 pub fn suspend_all_shortcuts(app: &AppHandle) {
     for (id, binding) in settings::get_bindings(app) {
         if id == "cancel" {
@@ -300,6 +312,7 @@ pub fn suspend_all_shortcuts(app: &AppHandle) {
             );
         }
     }
+    unregister_post_process_rows(app, get_settings(app).keyboard_implementation);
 }
 
 /// Re-register every binding from settings after shortcut recording ends.
@@ -311,13 +324,13 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
         if id == "cancel" {
             continue;
         }
-        if id == "transcribe_with_post_process" && !settings.post_process_enabled {
-            continue;
-        }
         if let Err(e) = register_shortcut(app, binding.clone()) {
             debug!("resume_all_shortcuts: could not register '{}': {}", id, e);
         }
     }
+    // Post-processing rows live outside the bindings map; the helper honors
+    // post_process_enabled itself.
+    register_post_process_rows(app, settings.keyboard_implementation);
 }
 
 /// Temporarily unregister all bindings while the user is recording a
@@ -489,6 +502,9 @@ fn unregister_all_shortcuts(app: &AppHandle, implementation: KeyboardImplementat
             );
         }
     }
+
+    // Post-processing rows live outside the bindings map.
+    unregister_post_process_rows(app, implementation);
 }
 
 /// Register all shortcuts for a specific implementation, validating and resetting invalid ones
@@ -503,11 +519,6 @@ fn register_all_shortcuts_for_implementation(
     for (id, default_binding) in &default_bindings {
         // Skip cancel shortcut as it's dynamically registered
         if id == "cancel" {
-            continue;
-        }
-
-        // Skip post-processing shortcut when the feature is disabled
-        if id == "transcribe_with_post_process" && !current_settings.post_process_enabled {
             continue;
         }
 
@@ -548,6 +559,12 @@ fn register_all_shortcuts_for_implementation(
             );
         }
     }
+
+    // Post-processing rows are not part of the default bindings; register
+    // them as-is for the target implementation (no per-row reset: a combo the
+    // implementation rejects simply stays unregistered until the user edits
+    // the row again).
+    register_post_process_rows(app, implementation);
 
     // Save settings if any bindings were reset
     if !reset_bindings.is_empty() {
@@ -1112,17 +1129,11 @@ pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Res
     settings.post_process_enabled = enabled;
     settings::write_settings(&app, settings.clone());
 
-    // Register or unregister the post-processing shortcut
-    if let Some(binding) = settings
-        .bindings
-        .get("transcribe_with_post_process")
-        .cloned()
-    {
-        if enabled {
-            let _ = register_shortcut(&app, binding);
-        } else {
-            let _ = unregister_shortcut(&app, binding);
-        }
+    // Register or unregister the post-processing binding rows
+    if enabled {
+        register_post_process_rows(&app, settings.keyboard_implementation);
+    } else {
+        unregister_post_process_rows(&app, settings.keyboard_implementation);
     }
 
     crate::secure_input::reconcile_fallback(&app);
@@ -1316,6 +1327,18 @@ pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), Stri
             settings.post_process_prompts.first().map(|p| p.id.clone());
     }
 
+    // Binding rows that referenced the deleted prompt fall back to the first
+    // one too, mirroring the selected-prompt fixup above. The guard at the top
+    // keeps at least one prompt around, so the fallback always exists.
+    let fallback_prompt = settings.post_process_prompts.first().map(|p| p.id.clone());
+    for row in &mut settings.post_process_bindings {
+        if row.prompt_id == id {
+            if let Some(fallback) = &fallback_prompt {
+                row.prompt_id = fallback.clone();
+            }
+        }
+    }
+
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1377,6 +1400,250 @@ pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<()
 
     settings.post_process_selected_prompt_id = Some(id);
     settings::write_settings(&app, settings);
+    Ok(())
+}
+
+// ============================================================================
+// Post-Processing Binding Rows
+// ============================================================================
+
+/// Register or unregister one post-processing binding row with the given
+/// implementation. Rows never appear in the bindings map, so every pass over
+/// the registered shortcuts goes through these helpers.
+fn dispatch_row_registration(
+    app: &AppHandle,
+    row: &PostProcessBinding,
+    implementation: KeyboardImplementation,
+    register: bool,
+) -> Result<(), String> {
+    let shortcut = row.to_shortcut_binding();
+    match implementation {
+        KeyboardImplementation::Tauri => {
+            if register {
+                tauri_impl::register_shortcut(app, shortcut)
+            } else {
+                tauri_impl::unregister_shortcut(app, shortcut)
+            }
+        }
+        KeyboardImplementation::HandyKeys => {
+            if register {
+                handy_keys::register_shortcut(app, shortcut)
+            } else {
+                handy_keys::unregister_shortcut(app, shortcut)
+            }
+        }
+        KeyboardImplementation::None => Ok(()),
+    }
+}
+
+/// Register every post-processing binding row that has a key combination.
+/// No-op when post-processing is disabled, mirroring the retired single
+/// `transcribe_with_post_process` binding's behavior.
+fn register_post_process_rows(app: &AppHandle, implementation: KeyboardImplementation) {
+    let settings = get_settings(app);
+    if !settings.post_process_enabled {
+        return;
+    }
+    for row in &settings.post_process_bindings {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, true) {
+            error!(
+                "Failed to register post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Unregister every post-processing binding row that has a key combination.
+fn unregister_post_process_rows(app: &AppHandle, implementation: KeyboardImplementation) {
+    let settings = get_settings(app);
+    for row in &settings.post_process_bindings {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, false) {
+            warn!(
+                "Failed to unregister post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Best-effort re-registration of the previous rows after a failed list
+/// update, so a failure leaves the user's shortcuts working exactly as
+/// before (mirrors `restore_registration` for regular bindings).
+fn restore_post_process_rows(
+    app: &AppHandle,
+    rows: &[PostProcessBinding],
+    implementation: KeyboardImplementation,
+) {
+    for row in rows {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, true) {
+            error!(
+                "Failed to restore post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Replace the whole post-processing binding list: persist it and resync the
+/// registered shortcuts (rows dropped or emptied are unregistered, new or
+/// changed combinations are registered). Returns the effective rows so the
+/// frontend can adopt them. On a failure the previous registrations are
+/// restored and the error is returned, mirroring `change_binding`.
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_bindings(
+    app: AppHandle,
+    bindings: Vec<PostProcessBinding>,
+) -> Result<Vec<PostProcessBinding>, String> {
+    let mut settings = settings::get_settings(&app);
+
+    // Every row must point at a prompt that exists.
+    for row in &bindings {
+        if !settings
+            .post_process_prompts
+            .iter()
+            .any(|prompt| prompt.id == row.prompt_id)
+        {
+            return Err(format!("Prompt with id '{}' not found", row.prompt_id));
+        }
+    }
+
+    let previous = settings.post_process_bindings.clone();
+    let implementation = settings.keyboard_implementation;
+
+    // Drop every currently registered combination first so a changed row can
+    // re-register without colliding with its own old shortcut.
+    unregister_post_process_rows(&app, implementation);
+
+    let mut effective: Vec<PostProcessBinding> = Vec::new();
+    let mut seen_ids = std::collections::HashSet::new();
+    for mut row in bindings {
+        // Keep the tag within the chip's 3-character budget.
+        row.tag = row.tag.chars().take(3).collect();
+        row.binding = row.binding.trim().to_string();
+
+        // Rows the frontend just added may arrive without a usable id.
+        if row.id.trim().is_empty()
+            || !row
+                .id
+                .starts_with(crate::settings::POST_PROCESS_BINDING_PREFIX)
+            || !seen_ids.insert(row.id.clone())
+        {
+            let mut id = format!(
+                "{}{}",
+                crate::settings::POST_PROCESS_BINDING_PREFIX,
+                chrono::Utc::now().timestamp_millis()
+            );
+            while !seen_ids.insert(id.clone()) {
+                id.push('x');
+            }
+            row.id = id;
+        }
+
+        if !row.binding.is_empty() {
+            if let Err(e) = validate_shortcut_for_implementation(&row.binding, implementation) {
+                error!(
+                    "set_post_process_bindings: invalid combination '{}': {}",
+                    row.binding, e
+                );
+                for done in &effective {
+                    if !done.binding.is_empty() {
+                        let _ = dispatch_row_registration(&app, done, implementation, false);
+                    }
+                }
+                restore_post_process_rows(&app, &previous, implementation);
+                return Err(e);
+            }
+            if let Err(e) = dispatch_row_registration(&app, &row, implementation, true) {
+                error!(
+                    "set_post_process_bindings: could not register '{}' ({}): {}",
+                    row.id, row.binding, e
+                );
+                for done in &effective {
+                    if !done.binding.is_empty() {
+                        let _ = dispatch_row_registration(&app, done, implementation, false);
+                    }
+                }
+                restore_post_process_rows(&app, &previous, implementation);
+                return Err(e);
+            }
+        }
+
+        effective.push(row);
+    }
+
+    settings.post_process_bindings = effective.clone();
+    // A mouse-activated row goes with the row when it leaves the list.
+    if settings
+        .post_process_active_binding_id
+        .as_ref()
+        .is_some_and(|id| !effective.iter().any(|row| &row.id == id))
+    {
+        settings.post_process_active_binding_id = None;
+    }
+    settings::write_settings(&app, settings);
+    crate::secure_input::reconcile_fallback(&app);
+
+    Ok(effective)
+}
+
+/// Chip click from the recording overlay. A click hands the take to that row
+/// and keeps it active for every following dictation
+/// (`post_process_active_binding_id`), until the same chip is clicked again.
+/// Fails when nothing is being recorded, so a stale chip click can never
+/// influence a later take.
+#[tauri::command]
+#[specta::specta]
+pub fn set_recording_post_process_prompt(app: AppHandle, binding_id: String) -> Result<(), String> {
+    let recording = app
+        .try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|rm| rm.is_recording());
+    if !recording {
+        return Err("No recording is in progress".to_string());
+    }
+
+    let mut settings = settings::get_settings(&app);
+    if !settings.post_process_enabled {
+        return Err("Post-processing is disabled".to_string());
+    }
+    if !settings
+        .post_process_bindings
+        .iter()
+        .any(|row| row.id == binding_id)
+    {
+        return Err(format!("Binding row with id '{}' not found", binding_id));
+    }
+
+    // Clicking the row that already drives the take switches it off — for
+    // this take, and for the following ones if it was the mouse pick.
+    if crate::actions::click_session_post_process(&binding_id) {
+        if settings.post_process_active_binding_id.as_deref() == Some(&binding_id) {
+            settings.post_process_active_binding_id = None;
+            settings::write_settings(&app, settings);
+        }
+    } else {
+        settings.post_process_active_binding_id = Some(binding_id);
+        settings::write_settings(&app, settings);
+    }
+
+    let _ = crate::actions::PostProcessSelectionEvent {
+        // A click always hands the take to the mouse: no row is overlined.
+        binding_id: None,
+        persistent_id: settings::get_settings(&app)
+            .post_process_active_binding_id
+            .clone(),
+    }
+    .emit(&app);
     Ok(())
 }
 

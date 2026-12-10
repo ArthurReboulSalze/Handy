@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Skrót klawiszowy"
       },
+      "bindings": {
+        "title": "Skróty przetwarzania końcowego",
+        "description": "Przypisz kombinacje klawiszy do promptów. Trzyliterowy znacznik każdego wiersza pojawia się nad nakładką nagrywania podczas dyktowania — kliknij, aby zastosować ten prompt do trwającego nagrania.",
+        "add": "Dodaj skrót",
+        "record": "Nagraj skrót",
+        "unassigned": "Nieprzypisany",
+        "tag": "Trzyliterowy znacznik",
+        "show": "Pokazuj ten znacznik nad nakładką nagrywania",
+        "hide": "Ukryj ten znacznik nad nakładką nagrywania",
+        "remove": "Usuń ten skrót (prompt zostaje zachowany)",
+        "empty": "Brak skrótu. Dodaj jeden, aby stosować prompt podczas dyktowania."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transkrypcja...",
     "processing": "Przetwarzanie...",
-    "loadingModel": "Wczytywanie modelu..."
+    "loadingModel": "Wczytywanie modelu...",
+    "scrollTagsLeft": "Przewiń znaczniki w lewo",
+    "scrollTagsRight": "Przewiń znaczniki w prawo"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

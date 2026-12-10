@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Drecera de teclat"
       },
+      "bindings": {
+        "title": "Dreceres de postprocessament",
+        "description": "Vincula combinacions de tecles a prompts. L'etiqueta de 3 lletres de cada fila apareix sobre la superposició d'enregistrament mentre dictes; feu-hi clic per aplicar aquell prompt a l'enregistrament en curs.",
+        "add": "Afegeix una drecera",
+        "record": "Enregistra una drecera",
+        "unassigned": "Sense assignar",
+        "tag": "Etiqueta de 3 lletres",
+        "show": "Mostra aquesta etiqueta sobre la superposició d'enregistrament",
+        "hide": "Amaga aquesta etiqueta sobre la superposició d'enregistrament",
+        "remove": "Treu aquesta drecera (el prompt es conserva)",
+        "empty": "Encara no hi ha dreceres. Afegiu-ne una per aplicar un prompt en dictar."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "S'està transcrivint...",
     "processing": "S'està processant...",
-    "loadingModel": "S'està carregant el model..."
+    "loadingModel": "S'està carregant el model...",
+    "scrollTagsLeft": "Desplaça les etiquetes a l'esquerra",
+    "scrollTagsRight": "Desplaça les etiquetes a la dreta"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Hotkey"
       },
+      "bindings": {
+        "title": "Post-processing shortcuts",
+        "description": "Bind key combinations to prompts. Each row's 3-letter tag appears above the recording overlay while you dictate — click it to apply that prompt to the recording in flight.",
+        "add": "Add a shortcut",
+        "record": "Record a shortcut",
+        "unassigned": "Unassigned",
+        "tag": "3-letter tag",
+        "show": "Show this tag above the recording overlay",
+        "hide": "Hide this tag above the recording overlay",
+        "remove": "Remove this shortcut (the prompt is kept)",
+        "empty": "No shortcut yet. Add one to apply a prompt while dictating."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transcribing...",
     "processing": "Processing...",
-    "loadingModel": "Loading model..."
+    "loadingModel": "Loading model...",
+    "scrollTagsLeft": "Scroll tags left",
+    "scrollTagsRight": "Scroll tags right"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

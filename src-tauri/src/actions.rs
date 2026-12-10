@@ -23,7 +23,7 @@ use specta::Type;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -108,6 +108,100 @@ const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
 static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
+
+/// Post-processing selection of the in-flight recording. Rebuilt when a take
+/// starts and changed by overlay chip clicks; consumed when the recording
+/// stops, so a selection can never leak into the next take.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SessionPostProcess {
+    /// Nothing drives the take: a plain binding with no chip activated.
+    Unset,
+    /// A post-processing binding row started the take.
+    KeyBinding(String),
+    /// A row drives the take because it was activated with the mouse, before
+    /// the take or by a click during it.
+    Mouse(String),
+    /// The driving row's chip was clicked again: no post-processing for this
+    /// take, whatever started it.
+    Off,
+}
+
+static SESSION_POST_PROCESS: Mutex<SessionPostProcess> = Mutex::new(SessionPostProcess::Unset);
+
+fn lock_session_post_process() -> std::sync::MutexGuard<'static, SessionPostProcess> {
+    SESSION_POST_PROCESS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+/// Seed the in-flight take's selection (see `TranscribeAction::start`).
+fn set_session_post_process(selection: SessionPostProcess) {
+    *lock_session_post_process() = selection;
+}
+
+/// Apply an overlay chip click to the in-flight take: the row that already
+/// drives the take is switched off; any other row takes the take over.
+/// Returns whether the click switched post-processing off.
+pub fn click_session_post_process(binding_id: &str) -> bool {
+    let mut selection = lock_session_post_process();
+    let turned_off = matches!(
+        &*selection,
+        SessionPostProcess::KeyBinding(id) | SessionPostProcess::Mouse(id) if id == binding_id
+    );
+    *selection = if turned_off {
+        SessionPostProcess::Off
+    } else {
+        SessionPostProcess::Mouse(binding_id.to_string())
+    };
+    turned_off
+}
+
+/// Consume the in-flight take's selection into what the transcription
+/// pipeline needs: whether to post-process at all, and the prompt id to use
+/// instead of the globally selected one. With no selection, `binding_post_process`
+/// decides (the CLI/signal trigger still post-processes). A row that no longer
+/// exists by the time the recording stops post-processes with nothing, rather
+/// than fall back to the globally selected prompt.
+fn take_session_post_process(
+    settings: &AppSettings,
+    binding_post_process: bool,
+) -> (bool, Option<String>) {
+    let selection = std::mem::replace(&mut *lock_session_post_process(), SessionPostProcess::Unset);
+    match selection {
+        SessionPostProcess::KeyBinding(id) | SessionPostProcess::Mouse(id) => {
+            let prompt_id = settings
+                .post_process_bindings
+                .iter()
+                .find(|row| row.id == id)
+                .map(|row| row.prompt_id.clone());
+            (prompt_id.is_some(), prompt_id)
+        }
+        SessionPostProcess::Off => (false, None),
+        SessionPostProcess::Unset => (binding_post_process, None),
+    }
+}
+
+/// What the overlay's post-processing chips must mark. Emitted when a take
+/// starts and whenever a chip is clicked. The two markers are independent, so
+/// one chip can carry both: the row activated with the mouse is always
+/// underlined, and the row whose key binding drives the take is overlined.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct PostProcessSelectionEvent {
+    /// The row whose key binding drives this take, if any. None as soon as a
+    /// chip is clicked: the mouse then drives the take instead.
+    pub binding_id: Option<String>,
+    /// The row the user activated with the mouse, if any. It stays for the
+    /// following dictations until its chip is clicked again.
+    pub persistent_id: Option<String>,
+}
+
+/// Shared action for the dynamically registered post-processing shortcut rows
+/// (`post_process_binding_*` ids from `AppSettings::post_process_bindings`).
+/// They behave exactly like the retired single `transcribe_with_post_process`
+/// binding, but seed the session with their own prompt.
+pub fn post_process_binding_action() -> Arc<dyn ShortcutAction> {
+    Arc::new(TranscribeAction { post_process: true })
+}
 
 /// Drop guard that finishes the transcription pipeline, including immediate
 /// model unloading on early exits.
@@ -220,6 +314,7 @@ enum PostProcessOutcome {
 
 async fn post_process_transcription(
     settings: &AppSettings,
+    prompt: &str,
     transcription: &str,
 ) -> PostProcessOutcome {
     if is_blank_transcription(transcription) {
@@ -249,29 +344,6 @@ async fn post_process_transcription(
         return PostProcessOutcome::Failed;
     }
 
-    let selected_prompt_id = match &settings.post_process_selected_prompt_id {
-        Some(id) => id.clone(),
-        None => {
-            debug!("Post-processing skipped because no prompt is selected");
-            return PostProcessOutcome::Failed;
-        }
-    };
-
-    let prompt = match settings
-        .post_process_prompts
-        .iter()
-        .find(|prompt| prompt.id == selected_prompt_id)
-    {
-        Some(prompt) => prompt.prompt.clone(),
-        None => {
-            debug!(
-                "Post-processing skipped because prompt '{}' was not found",
-                selected_prompt_id
-            );
-            return PostProcessOutcome::Failed;
-        }
-    };
-
     if prompt.trim().is_empty() {
         debug!("Post-processing skipped because the selected prompt is empty");
         return PostProcessOutcome::Failed;
@@ -296,7 +368,7 @@ async fn post_process_transcription(
     if provider.supports_structured_output {
         debug!("Using structured outputs for provider '{}'", provider.id);
 
-        let system_prompt = build_system_prompt(&prompt);
+        let system_prompt = build_system_prompt(prompt);
         let user_content = transcription.to_string();
 
         // Handle Apple Intelligence separately since it uses native Swift APIs
@@ -459,6 +531,7 @@ pub(crate) async fn process_transcription_output(
     app: &AppHandle,
     transcription: &str,
     post_process: bool,
+    prompt_override: Option<String>,
 ) -> ProcessedTranscription {
     let settings = get_settings(app);
     let mut final_text = transcription.to_string();
@@ -468,22 +541,26 @@ pub(crate) async fn process_transcription_output(
 
     if post_process {
         // A reply that's blank once cleaned is no better than none.
-        let outcome = match tokio::time::timeout(
-            POST_PROCESS_TIMEOUT,
-            post_process_transcription(&settings, &final_text),
-        )
-        .await
-        {
-            Ok(PostProcessOutcome::Done(text)) => non_blank_post_processed_text(text)
-                .map_or(PostProcessOutcome::Failed, PostProcessOutcome::Done),
-            Ok(outcome) => outcome,
-            Err(_) => {
-                warn!(
-                    "Post-processing timed out after {:?}; pasting the original transcription",
-                    POST_PROCESS_TIMEOUT
-                );
-                PostProcessOutcome::Failed
-            }
+        let selected_prompt = settings.resolve_post_process_prompt(prompt_override.as_deref());
+        let outcome = match selected_prompt {
+            None => PostProcessOutcome::Failed,
+            Some(prompt) => match tokio::time::timeout(
+                POST_PROCESS_TIMEOUT,
+                post_process_transcription(&settings, &prompt.prompt, &final_text),
+            )
+            .await
+            {
+                Ok(PostProcessOutcome::Done(text)) => non_blank_post_processed_text(text)
+                    .map_or(PostProcessOutcome::Failed, PostProcessOutcome::Done),
+                Ok(outcome) => outcome,
+                Err(_) => {
+                    warn!(
+                        "Post-processing timed out after {:?}; pasting the original transcription",
+                        POST_PROCESS_TIMEOUT
+                    );
+                    PostProcessOutcome::Failed
+                }
+            },
         };
         match outcome {
             PostProcessOutcome::Skipped => {}
@@ -491,16 +568,7 @@ pub(crate) async fn process_transcription_output(
             PostProcessOutcome::Done(processed_text) => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
-
-                if let Some(prompt_id) = &settings.post_process_selected_prompt_id {
-                    if let Some(prompt) = settings
-                        .post_process_prompts
-                        .iter()
-                        .find(|prompt| &prompt.id == prompt_id)
-                    {
-                        post_process_prompt = Some(prompt.prompt.clone());
-                    }
-                }
+                post_process_prompt = selected_prompt.map(|prompt| prompt.prompt.clone());
             }
         }
     }
@@ -557,6 +625,7 @@ impl ShortcutAction for TranscribeAction {
 
         let binding_id = binding_id.to_string();
         RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+
         let tray_started = Instant::now();
         set_tray_state(app, TrayIconState::Recording);
         let tray_elapsed = tray_started.elapsed();
@@ -565,6 +634,36 @@ impl ShortcutAction for TranscribeAction {
         let plan_started = Instant::now();
         let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
+
+        // Seed the take's post-processing selection. A post-processing binding
+        // starts on its own row; any other binding starts on the row the user
+        // activated from the overlay chips, if any (a chip can also switch it
+        // mid-recording). That mouse pick survives the take, so the next
+        // dictation started without a binding goes back to it. Rebuilt on every
+        // start, so a stale selection from an earlier take can never leak
+        // through. Shares the settings read above to keep it off the
+        // keypress->capture path.
+        let is_key_binding = binding_id.starts_with(crate::settings::POST_PROCESS_BINDING_PREFIX);
+        let mouse_pick = if settings.post_process_enabled {
+            settings.post_process_active_binding_id.clone()
+        } else {
+            None
+        };
+        set_session_post_process(if !settings.post_process_enabled {
+            SessionPostProcess::Unset
+        } else if is_key_binding {
+            SessionPostProcess::KeyBinding(binding_id.clone())
+        } else {
+            mouse_pick
+                .clone()
+                .map_or(SessionPostProcess::Unset, SessionPostProcess::Mouse)
+        });
+        let _ = PostProcessSelectionEvent {
+            binding_id: (settings.post_process_enabled && is_key_binding)
+                .then(|| binding_id.clone()),
+            persistent_id: mouse_pick,
+        }
+        .emit(app);
 
         let selected_model_info = app
             .state::<Arc<ModelManager>>()
@@ -735,8 +834,14 @@ impl ShortcutAction for TranscribeAction {
         // Play audio feedback for recording stop
         play_feedback_sound(app, SoundType::Stop);
 
-        let binding_id = binding_id.to_string(); // Clone binding_id for the async task
-        let post_process = self.post_process;
+        // Clone binding_id for the async task
+        let binding_id = binding_id.to_string();
+        // Consume the take's post-processing selection now: the overlay chips
+        // are gone once the recording ends, so this is the last moment it can
+        // change. A chip selection upgrades even a plain transcribe take; one
+        // switched off mid-take disables post-processing even for a binding row.
+        let (post_process, session_prompt_id) =
+            take_session_post_process(&get_settings(app), self.post_process);
         let cancel_generation = rm.cancel_generation();
 
         tauri::async_runtime::spawn(async move {
@@ -839,7 +944,12 @@ impl ShortcutAction for TranscribeAction {
                                 }
                             }
                             let Some(processed) = complete_unless_cancelled(
-                                process_transcription_output(&ah, &transcription, post_process),
+                                process_transcription_output(
+                                    &ah,
+                                    &transcription,
+                                    post_process,
+                                    session_prompt_id,
+                                ),
                                 || rm.was_cancelled_since(cancel_generation),
                             )
                             .await
@@ -1113,9 +1223,10 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 #[cfg(test)]
 mod tests {
     use super::{
-        complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
-        post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,
-        strip_think_block, PostProcessOutcome,
+        click_session_post_process, complete_unless_cancelled, is_blank_transcription,
+        non_blank_post_processed_text, post_process_transcription, set_session_post_process,
+        should_use_streaming_overlay, strip_invisible_chars, strip_think_block,
+        take_session_post_process, PostProcessOutcome, SessionPostProcess,
     };
     use crate::settings::{get_default_settings, AppSettings, OverlayStyle};
     use std::future;
@@ -1164,7 +1275,62 @@ mod tests {
     }
 
     fn run_post_process(settings: &AppSettings, transcription: &str) -> PostProcessOutcome {
-        tauri::async_runtime::block_on(post_process_transcription(settings, transcription))
+        let prompt = settings
+            .resolve_post_process_prompt(None)
+            .expect("test settings always have a resolvable prompt")
+            .prompt
+            .clone();
+        tauri::async_runtime::block_on(post_process_transcription(settings, &prompt, transcription))
+    }
+
+    /// `SESSION_POST_PROCESS` is process-wide: this is the only test touching
+    /// it, and it runs its steps in order.
+    #[test]
+    fn overlay_chip_clicks_drive_the_take_of_a_post_processing_row() {
+        let mut settings = get_default_settings();
+        settings.post_process_bindings = ["a", "b"]
+            .map(|id| crate::settings::PostProcessBinding {
+                id: id.to_string(),
+                binding: String::new(),
+                prompt_id: format!("prompt-{id}"),
+                tag: id.to_uppercase(),
+                show_in_overlay: true,
+            })
+            .into();
+
+        // A key binding starts its take on its own row.
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert_eq!(
+            take_session_post_process(&settings, true),
+            (true, Some("prompt-b".into()))
+        );
+
+        // Clicking the driving chip switches the take off, even for a binding.
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert!(click_session_post_process("b"));
+        assert_eq!(take_session_post_process(&settings, true), (false, None));
+
+        // Clicking any other chip hands the mouse that row instead…
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert!(!click_session_post_process("a"));
+        assert_eq!(
+            take_session_post_process(&settings, true),
+            (true, Some("prompt-a".into()))
+        );
+        // …and it stays until that chip is clicked again.
+        set_session_post_process(SessionPostProcess::Mouse("a".into()));
+        assert!(click_session_post_process("a"));
+        assert_eq!(take_session_post_process(&settings, false), (false, None));
+
+        // With nothing selected, the binding's own behavior decides.
+        set_session_post_process(SessionPostProcess::Unset);
+        assert_eq!(take_session_post_process(&settings, true), (true, None));
+        set_session_post_process(SessionPostProcess::Unset);
+        assert_eq!(take_session_post_process(&settings, false), (false, None));
+
+        // A row removed mid-take post-processes with nothing.
+        set_session_post_process(SessionPostProcess::Mouse("gone".into()));
+        assert_eq!(take_session_post_process(&settings, true), (false, None));
     }
 
     #[test]

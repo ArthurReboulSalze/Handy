@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "快捷鍵"
       },
+      "bindings": {
+        "title": "後處理快速鍵",
+        "description": "將按鍵組合綁定到提示詞。聽寫時，每一列的三字母標籤會顯示在錄音懸浮視窗上方——點擊即可將該提示詞套用至目前的錄音。",
+        "add": "新增快速鍵",
+        "record": "錄製快速鍵",
+        "unassigned": "未指派",
+        "tag": "三字母標籤",
+        "show": "在錄音懸浮視窗上方顯示此標籤",
+        "hide": "在錄音懸浮視窗上方隱藏此標籤",
+        "remove": "移除此快速鍵（保留提示詞）",
+        "empty": "尚無快速鍵。新增一個即可在聽寫時套用提示詞。"
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
-    "loadingModel": "正在載入模型..."
+    "loadingModel": "正在載入模型...",
+    "scrollTagsLeft": "向左捲動標籤",
+    "scrollTagsRight": "向右捲動標籤"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

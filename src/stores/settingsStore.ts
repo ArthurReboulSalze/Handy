@@ -5,6 +5,7 @@ import type {
   AppSettings as Settings,
   AudioDevice,
   PostProcessApiFormat,
+  PostProcessBinding,
   ChineseScript,
   TranscribeAcceleratorSetting,
   ShortcutActivation,
@@ -166,6 +167,20 @@ const settingUpdaters: {
     commands.changePostProcessEnabledSetting(value as boolean),
   post_process_selected_prompt_id: (value) =>
     commands.setPostProcessSelectedPrompt(value as string),
+  post_process_bindings: async (value) => {
+    const result = await commands.setPostProcessBindings(
+      value as PostProcessBinding[],
+    );
+    if (result.status === "error") {
+      // Rejected rows (unknown prompt, conflicting combination) roll the list
+      // back via the throw below; the notice tells the user why.
+      notify({ title: result.error });
+      throw new Error(result.error);
+    }
+    // Adopt the backend's effective rows: ids it assigned and tags it clamped
+    // are the source of truth (the shortcut list is re-registered there).
+    await useSettingsStore.getState().refreshSettings();
+  },
   mute_while_recording: (value) =>
     commands.changeMuteWhileRecordingSetting(value as boolean),
   append_trailing_space: (value) =>

@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Tastenkürzel"
       },
+      "bindings": {
+        "title": "Post-Processing-Kürzel",
+        "description": "Verknüpfen Sie Tastenkombinationen mit Prompts. Das 3-Buchstaben-Tag jeder Zeile erscheint beim Diktieren über dem Aufnahme-Overlay — ein Klick wendet diesen Prompt auf die laufende Aufnahme an.",
+        "add": "Kürzel hinzufügen",
+        "record": "Kürzel aufnehmen",
+        "unassigned": "Nicht zugewiesen",
+        "tag": "3-Buchstaben-Tag",
+        "show": "Dieses Tag über dem Aufnahme-Overlay anzeigen",
+        "hide": "Dieses Tag über dem Aufnahme-Overlay ausblenden",
+        "remove": "Dieses Kürzel entfernen (der Prompt bleibt erhalten)",
+        "empty": "Noch kein Kürzel. Fügen Sie eines hinzu, um beim Diktieren einen Prompt anzuwenden."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Transkribiere...",
     "processing": "Verarbeite...",
-    "loadingModel": "Modell wird geladen..."
+    "loadingModel": "Modell wird geladen...",
+    "scrollTagsLeft": "Tags nach links scrollen",
+    "scrollTagsRight": "Tags nach rechts scrollen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

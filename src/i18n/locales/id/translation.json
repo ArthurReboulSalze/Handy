@@ -633,6 +633,18 @@
       "hotkey": {
         "title": "Pintasan"
       },
+      "bindings": {
+        "title": "Pintasan pasca-pemrosesan",
+        "description": "Ikat kombinasi tombol ke prompt. Tag 3 huruf pada setiap baris muncul di atas lapisan perekaman saat Anda mendikte — klik untuk menerapkan prompt itu ke perekaman yang sedang berlangsung.",
+        "add": "Tambah pintasan",
+        "record": "Rekam pintasan",
+        "unassigned": "Belum ditetapkan",
+        "tag": "Tag 3 huruf",
+        "show": "Tampilkan tag ini di atas lapisan perekaman",
+        "hide": "Sembunyikan tag ini di atas lapisan perekaman",
+        "remove": "Hapus pintasan ini (prompt tetap disimpan)",
+        "empty": "Belum ada pintasan. Tambahkan satu untuk menerapkan prompt saat mendikte."
+      },
       "api": {
         "title": "API",
         "provider": {
@@ -984,7 +996,9 @@
   "overlay": {
     "transcribing": "Mentranskripsikan...",
     "processing": "Memproses...",
-    "loadingModel": "Memuat model..."
+    "loadingModel": "Memuat model...",
+    "scrollTagsLeft": "Gulir tag ke kiri",
+    "scrollTagsRight": "Gulir tag ke kanan"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

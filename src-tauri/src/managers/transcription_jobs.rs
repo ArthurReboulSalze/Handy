@@ -330,6 +330,9 @@ impl TranscriptionJobManager {
             &self.app,
             &text,
             entry.post_process_requested,
+            // A history retry replays the globally selected prompt: it runs
+            // outside any recording session, so there is no live selection.
+            None,
         ));
         // Post-processing can take a while; a cancel during it still wins.
         if cancelled.load(Ordering::Acquire) {
