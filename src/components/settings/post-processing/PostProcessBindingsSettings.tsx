@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, EyeOff, Plus, X } from "lucide-react";
+import { Eye, EyeOff, Minus, Plus } from "lucide-react";
 import type { LLMPrompt, PostProcessBinding } from "@/bindings";
 
 import { Dropdown, SettingContainer } from "@/components/ui";
@@ -59,12 +59,15 @@ const BindingRow: React.FC<BindingRowProps> = ({
 
   const selectedPrompt = prompts.find((prompt) => prompt.id === row.prompt_id);
 
+  // Every control has a fixed width so the rows form columns that line up
+  // regardless of content or state — an unassigned row sits exactly under an
+  // assigned one.
   return (
     <div className="flex items-center gap-2 min-w-0">
       {capturing ? (
         <div
           ref={shortcutRef}
-          className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md min-w-[110px] text-center whitespace-nowrap"
+          className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md w-[120px] overflow-hidden text-center whitespace-nowrap"
         >
           {partial
             ? formatKeyCombination(partial, osType)
@@ -72,13 +75,17 @@ const BindingRow: React.FC<BindingRowProps> = ({
         </div>
       ) : (
         <div
-          className={`px-2 py-1 text-sm font-semibold rounded-md cursor-pointer transition-all duration-150 border text-center whitespace-nowrap min-w-[110px] ${
+          className={`px-2 py-1 text-sm font-semibold rounded-md cursor-pointer transition-all duration-150 border text-center whitespace-nowrap w-[120px] overflow-hidden ${
             row.binding
               ? "bg-wash border-line-strong hover:bg-logo-primary/10 hover:border-logo-primary"
               : "text-ink-3 border-dashed border-line hover:border-logo-primary hover:text-text"
           }`}
           onClick={start}
-          title={t("settings.postProcessing.bindings.record")}
+          title={
+            row.binding
+              ? formatKeyCombination(row.binding, osType)
+              : t("settings.postProcessing.bindings.record")
+          }
         >
           {row.binding
             ? formatKeyCombination(row.binding, osType)
@@ -86,18 +93,24 @@ const BindingRow: React.FC<BindingRowProps> = ({
         </div>
       )}
 
-      {!capturing && row.binding && (
-        <button
-          type="button"
-          aria-label={t("settings.postProcessing.bindings.clear")}
-          title={t("settings.postProcessing.bindings.clear")}
-          className="p-1 rounded-md border border-transparent transition-all duration-150 text-ink-2 hover:cursor-pointer hover:bg-error-wash hover:text-error hover:border-error"
-          onClick={() => onChange({ ...row, binding: "" })}
-          disabled={disabled}
-        >
-          <X size={13} />
-        </button>
-      )}
+      {/* Always rendered (invisible without a combination) so the cells to its
+          right never shift between rows. */}
+      <button
+        type="button"
+        aria-label={t("settings.postProcessing.bindings.clear")}
+        title={t("settings.postProcessing.bindings.clear")}
+        className={`flex items-center justify-center p-1.5 rounded-md border bg-wash transition-all duration-150 ${
+          row.binding ? "" : "invisible"
+        } ${
+          disabled
+            ? "opacity-50 cursor-not-allowed border-line text-ink-2"
+            : "border-line-strong text-ink-2 hover:cursor-pointer hover:bg-error-wash hover:text-error hover:border-error"
+        }`}
+        onClick={() => onChange({ ...row, binding: "" })}
+        disabled={disabled || !row.binding}
+      >
+        <Minus size={13} />
+      </button>
 
       <Dropdown
         selectedValue={row.prompt_id}
@@ -117,6 +130,7 @@ const BindingRow: React.FC<BindingRowProps> = ({
         }}
         placeholder={t("settings.postProcessing.prompts.selectPrompt")}
         disabled={disabled}
+        className="w-[200px]"
       />
 
       <Input
@@ -162,11 +176,15 @@ const BindingRow: React.FC<BindingRowProps> = ({
         type="button"
         aria-label={t("settings.postProcessing.bindings.remove")}
         title={t("settings.postProcessing.bindings.remove")}
-        className="p-1 rounded-md border border-transparent transition-all duration-150 text-ink-2 hover:cursor-pointer hover:bg-error-wash hover:text-error hover:border-error"
+        className={`flex items-center justify-center p-1.5 rounded-md border bg-wash transition-all duration-150 ${
+          disabled
+            ? "opacity-50 cursor-not-allowed border-line text-ink-2"
+            : "border-line-strong text-ink-2 hover:cursor-pointer hover:bg-error-wash hover:text-error hover:border-error"
+        }`}
         onClick={onRemove}
         disabled={disabled}
       >
-        <X size={15} />
+        <Minus size={13} />
       </button>
     </div>
   );
