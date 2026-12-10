@@ -165,8 +165,17 @@ const settingUpdaters: {
   history_limit: (value) => commands.updateHistoryLimit(value as number),
   post_process_enabled: (value) =>
     commands.changePostProcessEnabledSetting(value as boolean),
-  post_process_selected_prompt_id: (value) =>
-    commands.setPostProcessSelectedPrompt(value as string),
+  post_process_selected_prompt_id: async (value) => {
+    const result = await commands.setPostProcessSelectedPrompt(value as string);
+    if (result.status === "error") {
+      // A rejected selection (unknown prompt id) rolls the dropdown back via
+      // the throw below and the notice says why, instead of silently keeping
+      // the optimistic pick — the editor would show a prompt the backend
+      // would refuse when the dictation ends.
+      notify({ title: result.error });
+      throw new Error(result.error);
+    }
+  },
   post_process_bindings: async (value) => {
     const result = await commands.setPostProcessBindings(
       value as PostProcessBinding[],
@@ -177,8 +186,17 @@ const settingUpdaters: {
       notify({ title: result.error });
       throw new Error(result.error);
     }
-    // Adopt the backend's effective rows: ids it assigned and tags it clamped
-    // are the source of truth (the shortcut list is re-registered there).
+    // Adopt the backend's effective rows at once: ids it assigned and tags it
+    // clamped are the source of truth (the shortcut list is re-registered
+    // there), and adopting them synchronously closes the window where an
+    // in-flight settings refresh from an earlier edit could resurrect a row
+    // this update just removed.
+    const { settings: current } = useSettingsStore.getState();
+    if (current) {
+      useSettingsStore.setState({
+        settings: { ...current, post_process_bindings: result.data },
+      });
+    }
     await useSettingsStore.getState().refreshSettings();
   },
   mute_while_recording: (value) =>

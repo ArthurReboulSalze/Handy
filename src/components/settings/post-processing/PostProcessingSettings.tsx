@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { RefreshCcw } from "lucide-react";
+import { Plus, RefreshCcw } from "lucide-react";
 import { commands, type PostProcessApiFormat } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
@@ -20,6 +20,7 @@ import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
 import { useSettings } from "../../../hooks/useSettings";
+import { notify } from "@/stores/noticeStore";
 import { PostProcessBindingsSettings } from "./PostProcessBindingsSettings";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
@@ -41,6 +42,16 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             value={state.selectedProviderId}
             onChange={state.handleProviderSelect}
           />
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={state.handleAddCustomProvider}
+            disabled={state.isAddingProvider}
+            className="shrink-0"
+          >
+            <Plus size={14} className="inline-block mr-1 -mt-0.5" />
+            {t("settings.postProcessing.api.customProviders.add")}
+          </Button>
         </div>
       </SettingContainer>
 
@@ -52,6 +63,43 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         ) : null
       ) : (
         <>
+          {state.isCustomProvider && (
+            <SettingContainer
+              title={t("settings.postProcessing.api.customProviders.name")}
+              description={t(
+                "settings.postProcessing.api.customProviders.nameDescription",
+              )}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  key={state.selectedProviderId}
+                  variant="compact"
+                  defaultValue={state.providerLabel}
+                  placeholder={t(
+                    "settings.postProcessing.api.customProviders.namePlaceholder",
+                  )}
+                  onBlur={(e) => state.handleLabelChange(e.target.value)}
+                  disabled={state.isLabelUpdating}
+                  className="min-w-[320px]"
+                />
+                {state.isCustomProviderInstance && (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={state.handleDeleteCustomProvider}
+                    disabled={state.isDeletingProvider}
+                    className="shrink-0"
+                  >
+                    {t("settings.postProcessing.api.customProviders.delete")}
+                  </Button>
+                )}
+              </div>
+            </SettingContainer>
+          )}
+
           {state.isCustomProvider && (
             <SettingContainer
               title={t("settings.postProcessing.api.apiFormat.title")}
@@ -86,7 +134,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             </SettingContainer>
           )}
 
-          {state.selectedProvider?.id === "custom" && (
+          {state.isCustomProvider && (
             <SettingContainer
               title={t("settings.postProcessing.api.baseUrl.title")}
               description={t("settings.postProcessing.api.baseUrl.description")}
@@ -229,9 +277,14 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
         await refreshSettings();
         updateSetting("post_process_selected_prompt_id", result.data.id);
         setIsCreating(false);
+      } else {
+        // Surface the backend's refusal instead of leaving the create panel
+        // open with no explanation.
+        notify({ title: result.error });
       }
     } catch (error) {
       console.error("Failed to create prompt:", error);
+      notify({ title: String(error) });
     }
   };
 
@@ -239,14 +292,21 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (!selectedPromptId || !draftName.trim() || !draftText.trim()) return;
 
     try {
-      await commands.updatePostProcessPrompt(
+      const result = await commands.updatePostProcessPrompt(
         selectedPromptId,
         draftName.trim(),
         draftText.trim(),
       );
+      if (result.status === "error") {
+        // The drafts below still hold the edits; the notice explains why
+        // nothing was saved.
+        notify({ title: result.error });
+        return;
+      }
       await refreshSettings();
     } catch (error) {
       console.error("Failed to update prompt:", error);
+      notify({ title: String(error) });
     }
   };
 
@@ -254,11 +314,16 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (!promptId) return;
 
     try {
-      await commands.deletePostProcessPrompt(promptId);
+      const result = await commands.deletePostProcessPrompt(promptId);
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
       await refreshSettings();
       setIsCreating(false);
     } catch (error) {
       console.error("Failed to delete prompt:", error);
+      notify({ title: String(error) });
     }
   };
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, EyeOff, Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, Plus, X } from "lucide-react";
 import type { LLMPrompt, PostProcessBinding } from "@/bindings";
 
 import { Dropdown, SettingContainer } from "@/components/ui";
@@ -86,6 +86,19 @@ const BindingRow: React.FC<BindingRowProps> = ({
         </div>
       )}
 
+      {!capturing && row.binding && (
+        <button
+          type="button"
+          aria-label={t("settings.postProcessing.bindings.clear")}
+          title={t("settings.postProcessing.bindings.clear")}
+          className="p-1 rounded-md border border-transparent transition-all duration-150 text-ink-2 hover:cursor-pointer hover:bg-error-wash hover:text-error hover:border-error"
+          onClick={() => onChange({ ...row, binding: "" })}
+          disabled={disabled}
+        >
+          <X size={13} />
+        </button>
+      )}
+
       <Dropdown
         selectedValue={row.prompt_id}
         options={prompts.map((prompt) => ({
@@ -153,7 +166,7 @@ const BindingRow: React.FC<BindingRowProps> = ({
         onClick={onRemove}
         disabled={disabled}
       >
-        <Minus size={15} />
+        <X size={15} />
       </button>
     </div>
   );

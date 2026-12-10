@@ -161,9 +161,9 @@
 }
 /* Resting chips are bare pink letters — no pill, no backdrop, no button chrome —
    so the row reads as text floating above the card. Selection is marked with a
-   single hairline instead of any ring, and the two markers are independent:
-   underline = the row activated with the mouse (it stays for the following
-   dictations), overline = the row its key binding called for this take. */
+   single hairline instead of any ring. The two markers never stack: while a key
+   binding drives the take, its overline is the only marker shown — the mouse
+   pick's underline (which persists across dictations on its own) hides. */
 .stag {
   /* Reset the user-agent button chrome (border, face, radius, font): the chip
      must read as plain text, not a boxed control. */
@@ -201,9 +201,6 @@
   text-decoration-line: overline;
   text-decoration-color: var(--s-accent);
   text-decoration-thickness: 1.5px;
-}
-.stag.mouse-active.binding-active {
-  text-decoration-line: underline overline;
 }
 .stag-nav {
   flex: none;

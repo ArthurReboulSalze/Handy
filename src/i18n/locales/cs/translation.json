@@ -643,6 +643,7 @@
         "show": "Zobrazit tento štítek nad překryvem nahrávání",
         "hide": "Skrýt tento štítek nad překryvem nahrávání",
         "remove": "Odebrat tuto zkratku (prompt zůstává zachován)",
+        "clear": "Vymazat kombinaci kláves",
         "empty": "Zatím žádná zkratka. Přidejte jednu, aby se prompt použil při diktování."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Poskytovatel",
           "description": "Vyberte poskytovatele kompatibilního s OpenAI nebo Anthropic."
+        },
+        "customProviders": {
+          "add": "Přidat vlastního poskytovatele",
+          "name": "Název poskytovatele",
+          "nameDescription": "Zobrazuje se v seznamu poskytovatelů.",
+          "namePlaceholder": "Název poskytovatele",
+          "delete": "Odstranit tohoto poskytovatele"
         },
         "apiFormat": {
           "title": "Formát API",

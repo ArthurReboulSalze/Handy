@@ -296,6 +296,45 @@ async setPostProcessProvider(providerId: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Add a user-defined custom provider instance (a `custom_*` id): a fresh
+ * OpenAI-compatible endpoint the user can rename, point at any base URL, and
+ * select like any built-in. Returns the new provider.
+ */
+async addPostProcessCustomProvider(label: string) : Promise<Result<PostProcessProvider, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_post_process_custom_provider", { label }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Rename a custom provider (the built-in `custom` slot included). Built-in
+ * provider labels are fixed.
+ */
+async setPostProcessProviderLabel(providerId: string, label: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_post_process_provider_label", { providerId, label }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Delete a user-added `custom_*` provider instance along with its stored API
+ * key and model. The built-in `custom` slot cannot be deleted (it is part of
+ * the defaults and would come back on the next load); if the deleted provider
+ * was the active one, the active provider falls back to it.
+ */
+async deletePostProcessCustomProvider(providerId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_post_process_custom_provider", { providerId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -338,10 +377,13 @@ async setPostProcessSelectedPrompt(id: string) : Promise<Result<null, string>> {
 },
 /**
  * Replace the whole post-processing binding list: persist it and resync the
- * registered shortcuts (rows dropped or emptied are unregistered, new or
- * changed combinations are registered). Returns the effective rows so the
- * frontend can adopt them. On a failure the previous registrations are
- * restored and the error is returned, mirroring `change_binding`.
+ * registered shortcuts with a surgical diff. Rows whose combination is
+ * unchanged keep their registration untouched, so one misbehaving combination
+ * can never take an unrelated list edit down with it: only dropped rows and
+ * old combinations of re-bound rows are unregistered, and only new or changed
+ * combinations are registered. Returns the effective rows so the frontend can
+ * adopt them. On a failure the rows unregistered by this call are restored and
+ * the error is returned, mirroring `change_binding`.
  */
 async setPostProcessBindings(bindings: PostProcessBinding[]) : Promise<Result<PostProcessBinding[], string>> {
     try {
@@ -352,11 +394,11 @@ async setPostProcessBindings(bindings: PostProcessBinding[]) : Promise<Result<Po
 }
 },
 /**
- * Chip click from the recording overlay. Selecting a row applies its prompt
- * to the recording in flight AND keeps it active for every following
- * dictation (`post_process_active_binding_id`) until the same chip is clicked
- * again. Fails when nothing is being recorded, so a stale chip click can
- * never influence a later take.
+ * Chip click from the recording overlay. A click hands the take to that row
+ * and keeps it active for every following dictation
+ * (`post_process_active_binding_id`), until the same chip is clicked again.
+ * Fails when nothing is being recorded, so a stale chip click can never
+ * influence a later take.
  */
 async setRecordingPostProcessPrompt(bindingId: string) : Promise<Result<null, string>> {
     try {
@@ -1468,19 +1510,20 @@ tag: string;
 show_in_overlay?: boolean }
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
 /**
- * Which post-processing binding row the in-flight recording will use, and
- * which one the user persistently activated from the chips. Emitted when a
- * session starts (a binding row overrides the persistent one for the take)
- * and whenever a chip is clicked, so the overlay can underline the persistent
- * pick and overline the row this take actually uses.
+ * What the overlay's post-processing chips must mark. Emitted when a take
+ * starts and whenever a chip is clicked. The two markers are independent, so
+ * one chip can carry both: the row activated with the mouse is always
+ * underlined, and the row whose key binding drives the take is overlined.
  */
 export type PostProcessSelectionEvent = { 
 /**
- * The row this recording will be post-processed with.
+ * The row whose key binding drives this take, if any. None as soon as a
+ * chip is clicked: the mouse then drives the take instead.
  */
 binding_id: string | null; 
 /**
- * The row the user persistently activated with the mouse, if any.
+ * The row the user activated with the mouse, if any. It stays for the
+ * following dictations until its chip is clicked again.
  */
 persistent_id: string | null }
 /**

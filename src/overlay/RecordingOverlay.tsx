@@ -112,12 +112,12 @@ const TagChipsRow: React.FC<{
     });
   };
 
-  // The two markers are independent: a row can be both the mouse pick and
-  // the one its own key binding called for this take.
+  // While a key binding drives the take, its overline is the only marker: the
+  // mouse pick's underline hides so the two can never read as two selections.
   const chipClass = (rowId: string) =>
     [
       "stag",
-      mouseTagId === rowId && "mouse-active",
+      !keyBindingTagId && mouseTagId === rowId && "mouse-active",
       keyBindingTagId === rowId && "binding-active",
     ]
       .filter(Boolean)
@@ -186,12 +186,13 @@ const RecordingOverlay: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [state, setState] = useState<OverlayState>("recording");
   // Post-processing tag chips (one per shortcut row): shown above the pill
-  // while a recording is in flight. Two independent markers, tracked by row id
-  // so rows sharing a prompt can never light up together: `mouseTagId` is the
-  // row the user activated with the mouse (underlined; it stays for the
-  // following dictations until clicked again), `keyBindingTagId` the row whose
-  // key binding drives this take (overlined). The backend owns the selection
-  // and reports both on every take start and chip click.
+  // while a recording is in flight. Two markers, tracked by row id so rows
+  // sharing a prompt can never light up together: `mouseTagId` is the row the
+  // user activated with the mouse (underlined; it stays for the following
+  // dictations until clicked again), `keyBindingTagId` the row whose key
+  // binding drives this take (overlined — and while one does, the underline
+  // hides). The backend owns the selection and reports both on every take
+  // start and chip click.
   const [tags, setTags] = useState<OverlayTag[]>([]);
   const [keyBindingTagId, setKeyBindingTagId] = useState<string | null>(null);
   const [mouseTagId, setMouseTagId] = useState<string | null>(null);

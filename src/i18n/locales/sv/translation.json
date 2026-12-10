@@ -643,6 +643,7 @@
         "show": "Visa denna tagg över inspelningsöverlagret",
         "hide": "Dölj denna tagg över inspelningsöverlagret",
         "remove": "Ta bort denna genväg (prompten behålls)",
+        "clear": "Radera tangentkombinationen",
         "empty": "Ingen genväg ännu. Lägg till en för att tillämpa en prompt när du dikterar."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Leverantör",
           "description": "Välj en OpenAI- eller Anthropic-kompatibel leverantör."
+        },
+        "customProviders": {
+          "add": "Lägg till en anpassad leverantör",
+          "name": "Leverantörsnamn",
+          "nameDescription": "Visas i leverantörslistan.",
+          "namePlaceholder": "Leverantörsnamn",
+          "delete": "Ta bort den här leverantören"
         },
         "apiFormat": {
           "title": "API-format",

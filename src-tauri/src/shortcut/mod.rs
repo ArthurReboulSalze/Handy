@@ -1166,7 +1166,7 @@ pub fn change_post_process_base_url_setting(
         .post_process_provider_mut(&provider_id)
         .expect("Provider looked up above must exist");
 
-    if provider.id != "custom" {
+    if !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "Provider '{}' does not allow editing the base URL",
             label
@@ -1190,7 +1190,7 @@ pub fn change_post_process_api_format_setting(
         .post_process_provider_mut(&provider_id)
         .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
 
-    if provider.id != "custom" {
+    if !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "Provider '{}' does not allow changing the API format",
             provider.label
@@ -1251,6 +1251,111 @@ pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<
     let mut settings = settings::get_settings(&app);
     validate_provider_exists(&settings, &provider_id)?;
     settings.post_process_provider_id = provider_id;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+/// Add a user-defined custom provider instance (a `custom_*` id): a fresh
+/// OpenAI-compatible endpoint the user can rename, point at any base URL, and
+/// select like any built-in. Returns the new provider.
+#[tauri::command]
+#[specta::specta]
+pub fn add_post_process_custom_provider(
+    app: AppHandle,
+    label: String,
+) -> Result<settings::PostProcessProvider, String> {
+    let mut settings = settings::get_settings(&app);
+
+    let mut id = format!("custom_{}", chrono::Utc::now().timestamp_millis());
+    while settings.post_process_provider(&id).is_some() {
+        id.push('x');
+    }
+
+    let label = label.trim();
+    let provider = settings::PostProcessProvider {
+        id: id.clone(),
+        label: if label.is_empty() {
+            "Custom".to_string()
+        } else {
+            label.to_string()
+        },
+        base_url: String::new(),
+        allow_base_url_edit: true,
+        models_endpoint: Some("/models".to_string()),
+        supports_structured_output: false,
+        api_format: settings::PostProcessApiFormat::OpenAi,
+    };
+    settings.post_process_providers.push(provider.clone());
+    // Like the built-ins after defaults seeding, a fresh instance starts with
+    // its own empty API key and model.
+    settings
+        .post_process_api_keys
+        .insert(id.clone(), String::new());
+    settings
+        .post_process_models
+        .insert(id.clone(), String::new());
+    settings::write_settings(&app, settings);
+
+    Ok(provider)
+}
+
+/// Rename a custom provider (the built-in `custom` slot included). Built-in
+/// provider labels are fixed.
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_provider_label(
+    app: AppHandle,
+    provider_id: String,
+    label: String,
+) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    if !settings::is_custom_provider_id(&provider_id) {
+        return Err(format!(
+            "Provider '{}' does not allow renaming",
+            settings
+                .post_process_provider(&provider_id)
+                .map(|provider| provider.label.clone())
+                .unwrap_or(provider_id)
+        ));
+    }
+    let label = label.trim();
+    if label.is_empty() {
+        return Err("The provider name cannot be empty".to_string());
+    }
+    let provider = settings
+        .post_process_provider_mut(&provider_id)
+        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
+    provider.label = label.to_string();
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+/// Delete a user-added `custom_*` provider instance along with its stored API
+/// key and model. The built-in `custom` slot cannot be deleted (it is part of
+/// the defaults and would come back on the next load); if the deleted provider
+/// was the active one, the active provider falls back to it.
+#[tauri::command]
+#[specta::specta]
+pub fn delete_post_process_custom_provider(
+    app: AppHandle,
+    provider_id: String,
+) -> Result<(), String> {
+    if !settings::is_custom_provider_id(&provider_id) || provider_id == "custom" {
+        return Err(format!("Provider '{}' cannot be deleted", provider_id));
+    }
+    let mut settings = settings::get_settings(&app);
+    let original_len = settings.post_process_providers.len();
+    settings
+        .post_process_providers
+        .retain(|p| p.id != provider_id);
+    if settings.post_process_providers.len() == original_len {
+        return Err(format!("Provider '{}' not found", provider_id));
+    }
+    settings.post_process_api_keys.remove(&provider_id);
+    settings.post_process_models.remove(&provider_id);
+    if settings.post_process_provider_id == provider_id {
+        settings.post_process_provider_id = "custom".to_string();
+    }
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1378,7 +1483,7 @@ pub async fn fetch_post_process_models(
         .unwrap_or_default();
 
     // Skip fetching if no API key for providers that typically need one
-    if api_key.trim().is_empty() && provider.id != "custom" {
+    if api_key.trim().is_empty() && !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "API key is required for {}. Please add an API key to list available models.",
             provider.label
@@ -1495,10 +1600,13 @@ fn restore_post_process_rows(
 }
 
 /// Replace the whole post-processing binding list: persist it and resync the
-/// registered shortcuts (rows dropped or emptied are unregistered, new or
-/// changed combinations are registered). Returns the effective rows so the
-/// frontend can adopt them. On a failure the previous registrations are
-/// restored and the error is returned, mirroring `change_binding`.
+/// registered shortcuts with a surgical diff. Rows whose combination is
+/// unchanged keep their registration untouched, so one misbehaving combination
+/// can never take an unrelated list edit down with it: only dropped rows and
+/// old combinations of re-bound rows are unregistered, and only new or changed
+/// combinations are registered. Returns the effective rows so the frontend can
+/// adopt them. On a failure the rows unregistered by this call are restored and
+/// the error is returned, mirroring `change_binding`.
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_bindings(
@@ -1521,18 +1629,15 @@ pub fn set_post_process_bindings(
     let previous = settings.post_process_bindings.clone();
     let implementation = settings.keyboard_implementation;
 
-    // Drop every currently registered combination first so a changed row can
-    // re-register without colliding with its own old shortcut.
-    unregister_post_process_rows(&app, implementation);
-
+    // Normalize into the effective rows: keep the tag within the chip's
+    // 3-character budget, trim combinations, and assign a fresh id to rows the
+    // frontend just added without a usable unique one.
     let mut effective: Vec<PostProcessBinding> = Vec::new();
     let mut seen_ids = std::collections::HashSet::new();
     for mut row in bindings {
-        // Keep the tag within the chip's 3-character budget.
         row.tag = row.tag.chars().take(3).collect();
         row.binding = row.binding.trim().to_string();
 
-        // Rows the frontend just added may arrive without a usable id.
         if row.id.trim().is_empty()
             || !row
                 .id
@@ -1550,36 +1655,65 @@ pub fn set_post_process_bindings(
             row.id = id;
         }
 
-        if !row.binding.is_empty() {
-            if let Err(e) = validate_shortcut_for_implementation(&row.binding, implementation) {
-                error!(
-                    "set_post_process_bindings: invalid combination '{}': {}",
-                    row.binding, e
-                );
-                for done in &effective {
-                    if !done.binding.is_empty() {
-                        let _ = dispatch_row_registration(&app, done, implementation, false);
-                    }
-                }
-                restore_post_process_rows(&app, &previous, implementation);
-                return Err(e);
-            }
-            if let Err(e) = dispatch_row_registration(&app, &row, implementation, true) {
-                error!(
-                    "set_post_process_bindings: could not register '{}' ({}): {}",
-                    row.id, row.binding, e
-                );
-                for done in &effective {
-                    if !done.binding.is_empty() {
-                        let _ = dispatch_row_registration(&app, done, implementation, false);
-                    }
-                }
-                restore_post_process_rows(&app, &previous, implementation);
-                return Err(e);
-            }
-        }
-
         effective.push(row);
+    }
+
+    // Combinations are diffed as (id, binding) pairs, so a row keeping its
+    // exact combination is never unregistered and re-registered. The previous
+    // drop-everything-then-reregister pass made every list edit fail whenever a
+    // single re-registration glitched (e.g. a combination the plugin still
+    // reported as registered), which is how deleting a row could be impossible.
+    let pair_of = |row: &PostProcessBinding| (row.id.clone(), row.binding.trim().to_string());
+    let previous_pairs: std::collections::HashSet<(String, String)> = previous
+        .iter()
+        .map(&pair_of)
+        .filter(|(_, binding)| !binding.is_empty())
+        .collect();
+    let effective_pairs: std::collections::HashSet<(String, String)> = effective
+        .iter()
+        .map(&pair_of)
+        .filter(|(_, binding)| !binding.is_empty())
+        .collect();
+
+    // Drop the combinations that are gone: rows removed from the list, and old
+    // combinations of rows that changed theirs (the new one is registered
+    // below). Best effort — a combination the plugin no longer holds is not an
+    // error — but every dropped row is remembered for the restore path.
+    let mut unregistered: Vec<PostProcessBinding> = Vec::new();
+    for row in &previous {
+        if row.binding.trim().is_empty() || effective_pairs.contains(&pair_of(row)) {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(&app, row, implementation, false) {
+            warn!(
+                "Failed to unregister post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+        unregistered.push(row.clone());
+    }
+
+    // Register the new and changed combinations.
+    for row in &effective {
+        if row.binding.is_empty() || previous_pairs.contains(&pair_of(row)) {
+            continue; // unchanged — its registration is left exactly as is
+        }
+        if let Err(e) = validate_shortcut_for_implementation(&row.binding, implementation) {
+            error!(
+                "set_post_process_bindings: invalid combination '{}': {}",
+                row.binding, e
+            );
+            restore_post_process_rows(&app, &unregistered, implementation);
+            return Err(e);
+        }
+        if let Err(e) = dispatch_row_registration(&app, row, implementation, true) {
+            error!(
+                "set_post_process_bindings: could not register '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+            restore_post_process_rows(&app, &unregistered, implementation);
+            return Err(e);
+        }
     }
 
     settings.post_process_bindings = effective.clone();

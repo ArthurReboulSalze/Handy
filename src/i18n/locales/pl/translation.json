@@ -643,6 +643,7 @@
         "show": "Pokazuj ten znacznik nad nakładką nagrywania",
         "hide": "Ukryj ten znacznik nad nakładką nagrywania",
         "remove": "Usuń ten skrót (prompt zostaje zachowany)",
+        "clear": "Wyczyść kombinację klawiszy",
         "empty": "Brak skrótu. Dodaj jeden, aby stosować prompt podczas dyktowania."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Dostawca",
           "description": "Wybierz dostawcę zgodnego z OpenAI lub Anthropic."
+        },
+        "customProviders": {
+          "add": "Dodaj własnego dostawcę",
+          "name": "Nazwa dostawcy",
+          "nameDescription": "Widoczne na liście dostawców.",
+          "namePlaceholder": "Nazwa dostawcy",
+          "delete": "Usuń tego dostawcę"
         },
         "apiFormat": {
           "title": "Format API",

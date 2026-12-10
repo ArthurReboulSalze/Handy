@@ -161,7 +161,7 @@ pub enum PostProcessApiFormat {
     Anthropic,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Type)]
 pub struct PostProcessProvider {
     pub id: String,
     pub label: String,
@@ -174,6 +174,14 @@ pub struct PostProcessProvider {
     pub supports_structured_output: bool,
     #[serde(default)]
     pub api_format: PostProcessApiFormat,
+}
+
+/// A user-editable OpenAI- or Anthropic-compatible endpoint: the built-in
+/// `custom` slot plus any user-added `custom_*` instances
+/// (`add_post_process_custom_provider`). Everything else — including any
+/// unknown id — is a built-in with fixed settings.
+pub fn is_custom_provider_id(id: &str) -> bool {
+    id == "custom" || id.starts_with("custom_")
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
@@ -2238,6 +2246,46 @@ mod tests {
         let format_of = |id: &str| settings.post_process_provider(id).unwrap().api_format;
         assert_eq!(format_of("anthropic"), PostProcessApiFormat::Anthropic);
         assert_eq!(format_of("custom"), PostProcessApiFormat::Anthropic);
+    }
+
+    #[test]
+    fn user_added_custom_providers_survive_defaults_seeding() {
+        let mut settings = get_default_settings();
+        let instance = PostProcessProvider {
+            id: "custom_1700000000000".to_string(),
+            label: "Z.AI Coding".to_string(),
+            base_url: "https://api.z.ai/api/coding/paas/v4".to_string(),
+            allow_base_url_edit: true,
+            models_endpoint: Some("/models".to_string()),
+            supports_structured_output: false,
+            api_format: PostProcessApiFormat::Anthropic,
+        };
+        settings.post_process_providers.push(instance.clone());
+
+        ensure_post_process_defaults(&mut settings);
+
+        // The user's instance survives the reseed untouched, including its
+        // non-default API format, and no key/model entries are forced on it.
+        assert_eq!(
+            settings.post_process_provider(&instance.id).cloned(),
+            Some(instance)
+        );
+        assert!(!settings
+            .post_process_api_keys
+            .contains_key("custom_1700000000000"));
+        assert!(!settings
+            .post_process_models
+            .contains_key("custom_1700000000000"));
+    }
+
+    #[test]
+    fn is_custom_provider_id_matches_the_builtin_slot_and_instances_only() {
+        assert!(is_custom_provider_id("custom"));
+        assert!(is_custom_provider_id("custom_1700000000000"));
+        assert!(!is_custom_provider_id("openai"));
+        assert!(!is_custom_provider_id("zai"));
+        assert!(!is_custom_provider_id("customer"));
+        assert!(!is_custom_provider_id(""));
     }
 
     #[test]

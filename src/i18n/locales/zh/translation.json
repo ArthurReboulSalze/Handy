@@ -643,6 +643,7 @@
         "show": "在录音悬浮窗上方显示此标签",
         "hide": "在录音悬浮窗上方隐藏此标签",
         "remove": "移除此快捷键（保留提示词）",
+        "clear": "清除组合键",
         "empty": "尚无快捷键。添加一个即可在听写时应用提示词。"
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "提供商",
           "description": "选择一个兼容 OpenAI 或 Anthropic 的提供商。"
+        },
+        "customProviders": {
+          "add": "添加自定义提供商",
+          "name": "提供商名称",
+          "nameDescription": "显示在提供商列表中。",
+          "namePlaceholder": "提供商名称",
+          "delete": "删除此提供商"
         },
         "apiFormat": {
           "title": "API 格式",

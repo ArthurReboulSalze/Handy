@@ -643,6 +643,7 @@
         "show": "在錄音懸浮視窗上方顯示此標籤",
         "hide": "在錄音懸浮視窗上方隱藏此標籤",
         "remove": "移除此快速鍵（保留提示詞）",
+        "clear": "清除組合鍵",
         "empty": "尚無快速鍵。新增一個即可在聽寫時套用提示詞。"
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "供應商",
           "description": "選擇一個相容 OpenAI 或 Anthropic 的供應商"
+        },
+        "customProviders": {
+          "add": "新增自訂供應商",
+          "name": "供應商名稱",
+          "nameDescription": "顯示在供應商清單中。",
+          "namePlaceholder": "供應商名稱",
+          "delete": "刪除此供應商"
         },
         "apiFormat": {
           "title": "API 格式",

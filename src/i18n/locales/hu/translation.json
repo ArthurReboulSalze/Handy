@@ -643,6 +643,7 @@
         "show": "Címke megjelenítése a felvételi rétegen",
         "hide": "Címke elrejtése a felvételi rétegen",
         "remove": "Gyorsbillentyű eltávolítása (a prompt megmarad)",
+        "clear": "Billentyűkombináció törlése",
         "empty": "Még nincs gyorsbillentyű. Adjon hozzá egyet, hogy promptot alkalmazzon diktálás közben."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Szolgáltató",
           "description": "Válassz OpenAI-kompatibilis vagy Anthropic-kompatibilis szolgáltatót."
+        },
+        "customProviders": {
+          "add": "Egyéni szolgáltató hozzáadása",
+          "name": "Szolgáltató neve",
+          "nameDescription": "A szolgáltatók listájában jelenik meg.",
+          "namePlaceholder": "Szolgáltató neve",
+          "delete": "Szolgáltató törlése"
         },
         "apiFormat": {
           "title": "API-formátum",

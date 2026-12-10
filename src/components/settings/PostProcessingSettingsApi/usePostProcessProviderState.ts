@@ -5,6 +5,7 @@ import {
   type PostProcessApiFormat,
   type PostProcessProvider,
 } from "@/bindings";
+import { notify } from "@/stores/noticeStore";
 import type { ModelOption } from "./types";
 import type { DropdownOption } from "../../ui/Dropdown";
 
@@ -12,7 +13,10 @@ type PostProcessProviderState = {
   providerOptions: DropdownOption[];
   selectedProviderId: string;
   selectedProvider: PostProcessProvider | undefined;
+  /** The built-in `custom` slot or any user-added `custom_*` instance. */
   isCustomProvider: boolean;
+  /** A user-added `custom_*` instance — deletable, unlike the built-in slot. */
+  isCustomProviderInstance: boolean;
   isAppleProvider: boolean;
   appleIntelligenceUnavailable: boolean;
   baseUrl: string;
@@ -29,6 +33,14 @@ type PostProcessProviderState = {
   modelOptions: ModelOption[];
   isModelUpdating: boolean;
   isFetchingModels: boolean;
+  /** The selected provider's display name (custom providers are renamable). */
+  providerLabel: string;
+  handleLabelChange: (value: string) => void;
+  isLabelUpdating: boolean;
+  handleAddCustomProvider: () => void;
+  isAddingProvider: boolean;
+  handleDeleteCustomProvider: () => void;
+  isDeletingProvider: boolean;
   handleProviderSelect: (providerId: string) => void;
   handleModelSelect: (value: string) => void;
   handleModelCreate: (value: string) => void;
@@ -37,11 +49,17 @@ type PostProcessProviderState = {
 
 const APPLE_PROVIDER_ID = "apple_intelligence";
 
+/** A user-editable endpoint: the built-in `custom` slot plus any user-added
+ * `custom_*` instance. Mirrors `is_custom_provider_id` on the Rust side. */
+const isCustomProviderId = (id: string | null | undefined): boolean =>
+  !!id && (id === "custom" || id.startsWith("custom_"));
+
 export const usePostProcessProviderState = (): PostProcessProviderState => {
   const {
     settings,
     isUpdating,
     setPostProcessProvider,
+    refreshSettings,
     updatePostProcessBaseUrl,
     updatePostProcessApiFormat,
     updatePostProcessApiKey,
@@ -67,6 +85,16 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
+
+  const isCustomProvider = isCustomProviderId(selectedProvider?.id);
+  const isCustomProviderInstance = !!selectedProvider?.id.startsWith("custom_");
+  const providerLabel = selectedProvider?.label ?? "";
+
+  // Saving flags for the custom-provider management actions; the shared
+  // provider fields go through the store's isUpdating map, keyed per field.
+  const [isLabelUpdating, setIsLabelUpdating] = useState(false);
+  const [isAddingProvider, setIsAddingProvider] = useState(false);
+  const [isDeletingProvider, setIsDeletingProvider] = useState(false);
 
   // Use settings directly as single source of truth
   const baseUrl = selectedProvider?.base_url ?? "";
@@ -101,8 +129,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
       await setPostProcessProvider(providerId);
 
       // Auto-fetch available models for the new provider so the model dropdown
-      // reflects what's actually valid. Without this, a stale model value from
-      // a previous provider/base_url can persist and silently 404 at runtime.
+      // reflects what's actually valid. Without this, a stale model value from a
+      // previous provider/base_url can persist and silently 404 at runtime.
       // Skip when the provider isn't configured yet (no API key / empty base URL)
       // to avoid unnecessary backend errors.
       if (providerId !== APPLE_PROVIDER_ID) {
@@ -111,7 +139,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const hasBaseUrl = (provider?.base_url ?? "").trim() !== "";
         const hasApiKey = apiKey.trim() !== "";
 
-        if (provider?.id === "custom" ? hasBaseUrl : hasApiKey) {
+        if (isCustomProviderId(provider?.id) ? hasBaseUrl : hasApiKey) {
           void fetchPostProcessModels(providerId);
         }
       }
@@ -125,9 +153,75 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     ],
   );
 
+  const handleLabelChange = useCallback(
+    async (value: string) => {
+      if (!selectedProvider || !isCustomProvider) return;
+      const trimmed = value.trim();
+      if (!trimmed || trimmed === selectedProvider.label) return;
+      setIsLabelUpdating(true);
+      try {
+        const result = await commands.setPostProcessProviderLabel(
+          selectedProvider.id,
+          trimmed,
+        );
+        if (result.status === "error") {
+          notify({ title: result.error });
+          return;
+        }
+        await refreshSettings();
+      } catch (error) {
+        console.error("Failed to rename the provider:", error);
+        notify({ title: String(error) });
+      } finally {
+        setIsLabelUpdating(false);
+      }
+    },
+    [selectedProvider, isCustomProvider, refreshSettings],
+  );
+
+  const handleAddCustomProvider = useCallback(async () => {
+    setIsAddingProvider(true);
+    try {
+      const result = await commands.addPostProcessCustomProvider("");
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
+      // Select the fresh instance so the fields below are ready to fill in.
+      await setPostProcessProvider(result.data.id);
+    } catch (error) {
+      console.error("Failed to add a custom provider:", error);
+      notify({ title: String(error) });
+    } finally {
+      setIsAddingProvider(false);
+    }
+  }, [setPostProcessProvider]);
+
+  const handleDeleteCustomProvider = useCallback(async () => {
+    if (!selectedProvider || !isCustomProviderInstance) return;
+    setIsDeletingProvider(true);
+    try {
+      const result = await commands.deletePostProcessCustomProvider(
+        selectedProvider.id,
+      );
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
+      // The backend moved the active provider off the deleted one; the refresh
+      // re-reads everything, selection included.
+      await refreshSettings();
+    } catch (error) {
+      console.error("Failed to delete the provider:", error);
+      notify({ title: String(error) });
+    } finally {
+      setIsDeletingProvider(false);
+    }
+  }, [selectedProvider, isCustomProviderInstance, refreshSettings]);
+
   const handleBaseUrlChange = useCallback(
     (value: string) => {
-      if (!selectedProvider || selectedProvider.id !== "custom") {
+      if (!selectedProvider || !isCustomProviderId(selectedProvider.id)) {
         return;
       }
       const trimmed = value.trim();
@@ -226,8 +320,6 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     `post_process_models_fetch:${selectedProviderId}`,
   );
 
-  const isCustomProvider = selectedProvider?.id === "custom";
-
   // No automatic fetching - user must click refresh button
 
   return {
@@ -235,6 +327,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     selectedProviderId,
     selectedProvider,
     isCustomProvider,
+    isCustomProviderInstance,
     isAppleProvider,
     appleIntelligenceUnavailable,
     baseUrl,
@@ -251,6 +344,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     modelOptions,
     isModelUpdating,
     isFetchingModels,
+    providerLabel,
+    handleLabelChange,
+    isLabelUpdating,
+    handleAddCustomProvider,
+    isAddingProvider,
+    handleDeleteCustomProvider,
+    isDeletingProvider,
     handleProviderSelect,
     handleModelSelect,
     handleModelCreate,

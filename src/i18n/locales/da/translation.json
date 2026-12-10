@@ -643,6 +643,7 @@
         "show": "Vis dette tag over optageoverlejringen",
         "hide": "Skjul dette tag over optageoverlejringen",
         "remove": "Fjern denne genvej (prompten bevares)",
+        "clear": "Ryd tastekombinationen",
         "empty": "Ingen genvej endnu. Tilføj en for at anvende et prompt under diktering."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Udbyder",
           "description": "Vælg en OpenAI- eller Anthropic-kompatibel udbyder."
+        },
+        "customProviders": {
+          "add": "Tilføj en brugerdefineret udbyder",
+          "name": "Udbydernavn",
+          "nameDescription": "Vises i udbyderlisten.",
+          "namePlaceholder": "Udbydernavn",
+          "delete": "Slet denne udbyder"
         },
         "apiFormat": {
           "title": "API-format",

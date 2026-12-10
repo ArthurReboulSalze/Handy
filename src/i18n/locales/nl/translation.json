@@ -643,6 +643,7 @@
         "show": "Deze tag boven de opname-overlay tonen",
         "hide": "Deze tag boven de opname-overlay verbergen",
         "remove": "Deze sneltoets verwijderen (de prompt blijft behouden)",
+        "clear": "Toetsencombinatie wissen",
         "empty": "Nog geen sneltoets. Voeg er een toe om tijdens het dicteren een prompt toe te passen."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Provider",
           "description": "Selecteer een OpenAI- of Anthropic-compatibele provider."
+        },
+        "customProviders": {
+          "add": "Aangepaste provider toevoegen",
+          "name": "Providernaam",
+          "nameDescription": "Wordt weergegeven in de providerlijst.",
+          "namePlaceholder": "Providernaam",
+          "delete": "Deze provider verwijderen"
         },
         "apiFormat": {
           "title": "API-indeling",

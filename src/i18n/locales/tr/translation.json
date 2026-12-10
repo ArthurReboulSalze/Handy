@@ -643,6 +643,7 @@
         "show": "Bu etiketi kayıt katmanının üzerinde göster",
         "hide": "Bu etiketi kayıt katmanının üzerinde gizle",
         "remove": "Bu kısayolu kaldır (istem korunur)",
+        "clear": "Tuş kombinasyonunu temizle",
         "empty": "Henüz kısayol yok. Dikte sırasında istem uygulamak için bir tane ekleyin."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Sağlayıcı",
           "description": "OpenAI veya Anthropic uyumlu bir sağlayıcı seçin."
+        },
+        "customProviders": {
+          "add": "Özel bir sağlayıcı ekle",
+          "name": "Sağlayıcı adı",
+          "nameDescription": "Sağlayıcı listesinde gösterilir.",
+          "namePlaceholder": "Sağlayıcı adı",
+          "delete": "Bu sağlayıcıyı sil"
         },
         "apiFormat": {
           "title": "API Biçimi",

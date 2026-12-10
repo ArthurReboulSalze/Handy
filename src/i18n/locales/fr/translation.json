@@ -643,6 +643,7 @@
         "show": "Afficher ce tag au-dessus de la fenêtre d'enregistrement",
         "hide": "Masquer ce tag au-dessus de la fenêtre d'enregistrement",
         "remove": "Retirer ce raccourci (le prompt est conservé)",
+        "clear": "Effacer la combinaison de touches",
         "empty": "Aucun raccourci. Ajoutez-en un pour appliquer un prompt pendant la dictée."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Fournisseur",
           "description": "Sélectionnez un fournisseur compatible OpenAI ou Anthropic."
+        },
+        "customProviders": {
+          "add": "Ajouter un fournisseur personnalisé",
+          "name": "Nom du fournisseur",
+          "nameDescription": "Affiché dans la liste des fournisseurs.",
+          "namePlaceholder": "Nom du fournisseur",
+          "delete": "Supprimer ce fournisseur"
         },
         "apiFormat": {
           "title": "Format d'API",

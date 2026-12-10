@@ -643,6 +643,7 @@
         "show": "Dieses Tag über dem Aufnahme-Overlay anzeigen",
         "hide": "Dieses Tag über dem Aufnahme-Overlay ausblenden",
         "remove": "Dieses Kürzel entfernen (der Prompt bleibt erhalten)",
+        "clear": "Tastenkombination löschen",
         "empty": "Noch kein Kürzel. Fügen Sie eines hinzu, um beim Diktieren einen Prompt anzuwenden."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Anbieter",
           "description": "Wähle einen OpenAI- oder Anthropic-kompatiblen Anbieter."
+        },
+        "customProviders": {
+          "add": "Benutzerdefinierten Anbieter hinzufügen",
+          "name": "Anbietername",
+          "nameDescription": "Wird in der Anbieterliste angezeigt.",
+          "namePlaceholder": "Anbietername",
+          "delete": "Diesen Anbieter löschen"
         },
         "apiFormat": {
           "title": "API-Format",

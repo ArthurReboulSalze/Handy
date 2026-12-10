@@ -363,7 +363,10 @@ async fn post_process_transcription(
     // Ask these providers to skip reasoning/thinking — post-processing rarely
     // benefits from it and it adds seconds of latency. llm_client picks the
     // field the endpoint understands and retries without it if rejected.
-    let disable_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
+    // Custom covers the built-in slot and every user-added custom_* instance,
+    // so a renamed/duplicated endpoint keeps the same behavior.
+    let disable_reasoning =
+        crate::settings::is_custom_provider_id(&provider.id) || provider.id == "openrouter";
 
     if provider.supports_structured_output {
         debug!("Using structured outputs for provider '{}'", provider.id);

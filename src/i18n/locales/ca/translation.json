@@ -643,6 +643,7 @@
         "show": "Mostra aquesta etiqueta sobre la superposició d'enregistrament",
         "hide": "Amaga aquesta etiqueta sobre la superposició d'enregistrament",
         "remove": "Treu aquesta drecera (el prompt es conserva)",
+        "clear": "Esborra la combinació de tecles",
         "empty": "Encara no hi ha dreceres. Afegiu-ne una per aplicar un prompt en dictar."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Proveïdor",
           "description": "Seleccioneu un proveïdor compatible amb OpenAI o Anthropic."
+        },
+        "customProviders": {
+          "add": "Afegeix un proveïdor personalitzat",
+          "name": "Nom del proveïdor",
+          "nameDescription": "Es mostra a la llista de proveïdors.",
+          "namePlaceholder": "Nom del proveïdor",
+          "delete": "Elimina aquest proveïdor"
         },
         "apiFormat": {
           "title": "Format de l'API",

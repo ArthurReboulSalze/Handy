@@ -643,6 +643,7 @@
         "show": "Mostrar esta etiqueta sobre la superposición de grabación",
         "hide": "Ocultar esta etiqueta sobre la superposición de grabación",
         "remove": "Quitar este atajo (el prompt se conserva)",
+        "clear": "Borrar la combinación de teclas",
         "empty": "Aún no hay atajos. Añade uno para aplicar un prompt al dictar."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Proveedor",
           "description": "Selecciona un proveedor compatible con OpenAI o Anthropic."
+        },
+        "customProviders": {
+          "add": "Añadir un proveedor personalizado",
+          "name": "Nombre del proveedor",
+          "nameDescription": "Se muestra en la lista de proveedores.",
+          "namePlaceholder": "Nombre del proveedor",
+          "delete": "Eliminar este proveedor"
         },
         "apiFormat": {
           "title": "Formato de API",

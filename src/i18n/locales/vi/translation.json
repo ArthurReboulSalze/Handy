@@ -643,6 +643,7 @@
         "show": "Hiển thị thẻ này phía trên lớp phủ ghi âm",
         "hide": "Ẩn thẻ này phía trên lớp phủ ghi âm",
         "remove": "Gỡ bỏ phím tắt này (giữ nguyên lời nhắc)",
+        "clear": "Xóa tổ hợp phím",
         "empty": "Chưa có phím tắt. Thêm một phím để áp dụng lời nhắc khi đọc chính tả."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Nhà cung cấp",
           "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic."
+        },
+        "customProviders": {
+          "add": "Thêm nhà cung cấp tùy chỉnh",
+          "name": "Tên nhà cung cấp",
+          "nameDescription": "Hiển thị trong danh sách nhà cung cấp.",
+          "namePlaceholder": "Tên nhà cung cấp",
+          "delete": "Xóa nhà cung cấp này"
         },
         "apiFormat": {
           "title": "Định dạng API",

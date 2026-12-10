@@ -643,6 +643,7 @@
         "show": "Tampilkan tag ini di atas lapisan perekaman",
         "hide": "Sembunyikan tag ini di atas lapisan perekaman",
         "remove": "Hapus pintasan ini (prompt tetap disimpan)",
+        "clear": "Hapus kombinasi tombol",
         "empty": "Belum ada pintasan. Tambahkan satu untuk menerapkan prompt saat mendikte."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Penyedia",
           "description": "Pilih penyedia yang kompatibel dengan OpenAI atau Anthropic."
+        },
+        "customProviders": {
+          "add": "Tambahkan penyedia kustom",
+          "name": "Nama penyedia",
+          "nameDescription": "Ditampilkan di daftar penyedia.",
+          "namePlaceholder": "Nama penyedia",
+          "delete": "Hapus penyedia ini"
         },
         "apiFormat": {
           "title": "Format API",

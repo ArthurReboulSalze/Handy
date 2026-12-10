@@ -643,6 +643,7 @@
         "show": "Show this tag above the recording overlay",
         "hide": "Hide this tag above the recording overlay",
         "remove": "Remove this shortcut (the prompt is kept)",
+        "clear": "Clear the key combination",
         "empty": "No shortcut yet. Add one to apply a prompt while dictating."
       },
       "api": {
@@ -650,6 +651,13 @@
         "provider": {
           "title": "Provider",
           "description": "Select an OpenAI-compatible or Anthropic-compatible provider."
+        },
+        "customProviders": {
+          "add": "Add a custom provider",
+          "name": "Provider name",
+          "nameDescription": "Shown in the provider list.",
+          "namePlaceholder": "Provider name",
+          "delete": "Delete this provider"
         },
         "apiFormat": {
           "title": "API Format",
