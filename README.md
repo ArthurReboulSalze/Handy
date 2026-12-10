@@ -6,6 +6,16 @@
 
 Handy is a cross-platform desktop application that provides simple, privacy-focused speech transcription. Press a shortcut, speak, and have your words appear in any text field. This happens on your own computer without sending any information to the cloud.
 
+## What this fork adds
+
+This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy) (based on v0.10.3) with a few changes I wanted for myself:
+
+- **Multiple post-processing shortcuts.** Instead of one shortcut, you can build a list of them. Each row binds a key combination to one of your prompts and gives it a 3-letter tag. While you are recording, the tags appear above the overlay as small pink text chips — click one to apply that prompt to the dictation in flight. A tag you clicked stays underlined for the following dictations until you click it again, and a dictation started by a shortcut key shows its tag with an overline.
+- **Multiple custom API providers.** The API section lets you add as many custom providers as you want (any OpenAI- or Anthropic-compatible endpoint), each with its own name, base URL, API format, key and model. Switching between them is just a dropdown pick, and you can rename or delete them.
+- **Smoother settings.** Editing or removing a shortcut row can no longer fail and flash back, rows stay neatly aligned, and errors are shown as notices instead of failing silently.
+
+Everything else is upstream Handy, unchanged.
+
 ## Why Handy?
 
 Handy was created to fill the gap for a truly open source, extensible speech-to-text tool. As stated on [handy.computer](https://handy.computer):
