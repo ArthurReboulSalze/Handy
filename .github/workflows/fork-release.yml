@@ -76,7 +76,7 @@ jobs:
             args: "--target aarch64-pc-windows-msvc --config src-tauri/tauri.fork-release.json"
             target: "aarch64-pc-windows-msvc"
 
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build-fork.yml
     with:
       platform: ${{ matrix.platform }}
       target: ${{ matrix.target }}
