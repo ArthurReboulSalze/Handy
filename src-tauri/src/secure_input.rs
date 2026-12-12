@@ -20,6 +20,11 @@
 
 use serde::Serialize;
 use specta::Type;
+// `Emitter` backs `emit_status`, which only exists inside the macOS-gated
+// Secure Event Input block below — importing it unconditionally warns on
+// every other platform.
+#[cfg(target_os = "macos")]
+use tauri::Emitter;
 use tauri::{AppHandle, Manager};
 
 #[derive(Debug, Clone, Serialize, Type)]
