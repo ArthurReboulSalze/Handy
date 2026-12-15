@@ -125,7 +125,8 @@ const BindingRow: React.FC<BindingRowProps> = ({
             ...row,
             prompt_id: value,
             // A tag left untouched follows its prompt's derived default.
-            tag: draftTag === "" ? deriveTag(prompt?.name ?? "") : row.tag,
+            // Keep a tag typed but not yet committed (blur hasn't fired).
+            tag: draftTag === "" ? deriveTag(prompt?.name ?? "") : draftTag,
           });
         }}
         placeholder={t("settings.postProcessing.prompts.selectPrompt")}

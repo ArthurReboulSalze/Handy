@@ -1637,6 +1637,10 @@ pub fn set_post_process_bindings(
 
     let previous = settings.post_process_bindings.clone();
     let implementation = settings.keyboard_implementation;
+    // With post-processing off the rows are not registered at all (see
+    // `register_post_process_rows`): edits are only validated and saved, and
+    // `change_post_process_enabled_setting` registers them when it turns on.
+    let register_rows = settings.post_process_enabled;
 
     // Normalize into the effective rows: keep the tag within the chip's
     // 3-character budget, trim combinations, and assign a fresh id to rows the
@@ -1690,7 +1694,10 @@ pub fn set_post_process_bindings(
     // error — but every dropped row is remembered for the restore path.
     let mut unregistered: Vec<PostProcessBinding> = Vec::new();
     for row in &previous {
-        if row.binding.trim().is_empty() || effective_pairs.contains(&pair_of(row)) {
+        if !register_rows
+            || row.binding.trim().is_empty()
+            || effective_pairs.contains(&pair_of(row))
+        {
             continue;
         }
         if let Err(e) = dispatch_row_registration(&app, row, implementation, false) {
@@ -1702,7 +1709,24 @@ pub fn set_post_process_bindings(
         unregistered.push(row.clone());
     }
 
-    // Register the new and changed combinations.
+    // Register the new and changed combinations. Every row registered here is
+    // remembered: if a later row fails, they are unregistered again before the
+    // previous rows are restored, so a rejected edit can never leave a
+    // shortcut live that the saved list doesn't contain.
+    let mut registered: Vec<&PostProcessBinding> = Vec::new();
+    let roll_back = |registered: &[&PostProcessBinding]| {
+        for row in registered {
+            if let Err(e) = dispatch_row_registration(&app, row, implementation, false) {
+                warn!(
+                    "Failed to roll back post-processing binding '{}' ({}): {}",
+                    row.id, row.binding, e
+                );
+            }
+        }
+        if register_rows {
+            restore_post_process_rows(&app, &unregistered, implementation);
+        }
+    };
     for row in &effective {
         if row.binding.is_empty() || previous_pairs.contains(&pair_of(row)) {
             continue; // unchanged — its registration is left exactly as is
@@ -1712,17 +1736,21 @@ pub fn set_post_process_bindings(
                 "set_post_process_bindings: invalid combination '{}': {}",
                 row.binding, e
             );
-            restore_post_process_rows(&app, &unregistered, implementation);
+            roll_back(&registered);
             return Err(e);
+        }
+        if !register_rows {
+            continue; // validated; registered once post-processing is enabled
         }
         if let Err(e) = dispatch_row_registration(&app, row, implementation, true) {
             error!(
                 "set_post_process_bindings: could not register '{}' ({}): {}",
                 row.id, row.binding, e
             );
-            restore_post_process_rows(&app, &unregistered, implementation);
+            roll_back(&registered);
             return Err(e);
         }
+        registered.push(row);
     }
 
     settings.post_process_bindings = effective.clone();
