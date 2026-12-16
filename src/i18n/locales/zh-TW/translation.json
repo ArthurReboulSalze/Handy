@@ -657,11 +657,10 @@
           "description": "選擇一個相容 OpenAI 或 Anthropic 的供應商"
         },
         "customProviders": {
-          "add": "新增自訂供應商",
+          "add": "新增",
           "name": "供應商名稱",
           "nameDescription": "顯示在供應商清單中。",
-          "namePlaceholder": "供應商名稱",
-          "delete": "刪除此供應商"
+          "namePlaceholder": "供應商名稱"
         },
         "apiFormat": {
           "title": "API 格式",

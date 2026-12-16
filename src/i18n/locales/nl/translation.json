@@ -657,11 +657,10 @@
           "description": "Selecteer een OpenAI- of Anthropic-compatibele provider."
         },
         "customProviders": {
-          "add": "Aangepaste provider toevoegen",
+          "add": "Toevoegen",
           "name": "Providernaam",
           "nameDescription": "Wordt weergegeven in de providerlijst.",
-          "namePlaceholder": "Providernaam",
-          "delete": "Deze provider verwijderen"
+          "namePlaceholder": "Providernaam"
         },
         "apiFormat": {
           "title": "API-indeling",

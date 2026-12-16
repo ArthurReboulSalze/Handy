@@ -657,11 +657,10 @@
           "description": "Seleccioneu un proveïdor compatible amb OpenAI o Anthropic."
         },
         "customProviders": {
-          "add": "Afegeix un proveïdor personalitzat",
+          "add": "Afegeix",
           "name": "Nom del proveïdor",
           "nameDescription": "Es mostra a la llista de proveïdors.",
-          "namePlaceholder": "Nom del proveïdor",
-          "delete": "Elimina aquest proveïdor"
+          "namePlaceholder": "Nom del proveïdor"
         },
         "apiFormat": {
           "title": "Format de l'API",

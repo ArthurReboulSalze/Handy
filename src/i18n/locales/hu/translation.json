@@ -657,11 +657,10 @@
           "description": "Válassz OpenAI-kompatibilis vagy Anthropic-kompatibilis szolgáltatót."
         },
         "customProviders": {
-          "add": "Egyéni szolgáltató hozzáadása",
+          "add": "Hozzáadás",
           "name": "Szolgáltató neve",
           "nameDescription": "A szolgáltatók listájában jelenik meg.",
-          "namePlaceholder": "Szolgáltató neve",
-          "delete": "Szolgáltató törlése"
+          "namePlaceholder": "Szolgáltató neve"
         },
         "apiFormat": {
           "title": "API-formátum",

@@ -657,11 +657,10 @@
           "description": "选择一个兼容 OpenAI 或 Anthropic 的提供商。"
         },
         "customProviders": {
-          "add": "添加自定义提供商",
+          "add": "添加",
           "name": "提供商名称",
           "nameDescription": "显示在提供商列表中。",
-          "namePlaceholder": "提供商名称",
-          "delete": "删除此提供商"
+          "namePlaceholder": "提供商名称"
         },
         "apiFormat": {
           "title": "API 格式",

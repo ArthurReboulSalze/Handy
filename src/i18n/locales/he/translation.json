@@ -657,11 +657,10 @@
           "description": "בחר ספק שתואם ל-OpenAI או ל-Anthropic."
         },
         "customProviders": {
-          "add": "הוסף ספק מותאם אישית",
+          "add": "הוספה",
           "name": "שם הספק",
           "nameDescription": "מוצג ברשימת הספקים.",
-          "namePlaceholder": "שם הספק",
-          "delete": "מחק ספק זה"
+          "namePlaceholder": "שם הספק"
         },
         "apiFormat": {
           "title": "פורמט API",

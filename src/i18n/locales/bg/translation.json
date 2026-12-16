@@ -657,11 +657,10 @@
           "description": "Изберете доставчик, съвместим с OpenAI или Anthropic."
         },
         "customProviders": {
-          "add": "Добави персонализиран доставчик",
+          "add": "Добави",
           "name": "Име на доставчика",
           "nameDescription": "Показва се в списъка с доставчици.",
-          "namePlaceholder": "Име на доставчика",
-          "delete": "Изтрий този доставчик"
+          "namePlaceholder": "Име на доставчика"
         },
         "apiFormat": {
           "title": "Формат на API",

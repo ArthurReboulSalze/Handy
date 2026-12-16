@@ -657,11 +657,10 @@
           "description": "Ընտրեք OpenAI-համատեղելի կամ Anthropic-համատեղելի մատակարար։"
         },
         "customProviders": {
-          "add": "Ավելացնել սեփական մատակարարող",
+          "add": "Ավելացնել",
           "name": "Մատակարարողի անուն",
           "nameDescription": "Ցուցադրվում է մատակարարողների ցանկում։",
-          "namePlaceholder": "Մատակարարողի անուն",
-          "delete": "Ջնջել այս մատակարարողը"
+          "namePlaceholder": "Մատակարարողի անուն"
         },
         "apiFormat": {
           "title": "API ձևաչափ",

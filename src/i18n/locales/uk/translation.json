@@ -657,11 +657,10 @@
           "description": "Оберіть OpenAI- або Anthropic-сумісного провайдера"
         },
         "customProviders": {
-          "add": "Додати власного провайдера",
+          "add": "Додати",
           "name": "Назва провайдера",
           "nameDescription": "Відображається у списку провайдерів.",
-          "namePlaceholder": "Назва провайдера",
-          "delete": "Видалити цього провайдера"
+          "namePlaceholder": "Назва провайдера"
         },
         "apiFormat": {
           "title": "Формат API",

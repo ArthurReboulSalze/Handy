@@ -657,11 +657,10 @@
           "description": "Pilih penyedia yang kompatibel dengan OpenAI atau Anthropic."
         },
         "customProviders": {
-          "add": "Tambahkan penyedia kustom",
+          "add": "Tambah",
           "name": "Nama penyedia",
           "nameDescription": "Ditampilkan di daftar penyedia.",
-          "namePlaceholder": "Nama penyedia",
-          "delete": "Hapus penyedia ini"
+          "namePlaceholder": "Nama penyedia"
         },
         "apiFormat": {
           "title": "Format API",

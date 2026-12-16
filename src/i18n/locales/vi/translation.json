@@ -657,11 +657,10 @@
           "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic."
         },
         "customProviders": {
-          "add": "Thêm nhà cung cấp tùy chỉnh",
+          "add": "Thêm",
           "name": "Tên nhà cung cấp",
           "nameDescription": "Hiển thị trong danh sách nhà cung cấp.",
-          "namePlaceholder": "Tên nhà cung cấp",
-          "delete": "Xóa nhà cung cấp này"
+          "namePlaceholder": "Tên nhà cung cấp"
         },
         "apiFormat": {
           "title": "Định dạng API",

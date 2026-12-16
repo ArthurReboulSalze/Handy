@@ -657,11 +657,10 @@
           "description": "Wybierz dostawcę zgodnego z OpenAI lub Anthropic."
         },
         "customProviders": {
-          "add": "Dodaj własnego dostawcę",
+          "add": "Dodaj",
           "name": "Nazwa dostawcy",
           "nameDescription": "Widoczne na liście dostawców.",
-          "namePlaceholder": "Nazwa dostawcy",
-          "delete": "Usuń tego dostawcę"
+          "namePlaceholder": "Nazwa dostawcy"
         },
         "apiFormat": {
           "title": "Format API",

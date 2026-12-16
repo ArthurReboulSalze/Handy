@@ -657,11 +657,10 @@
           "description": "Vyberte poskytovatele kompatibilního s OpenAI nebo Anthropic."
         },
         "customProviders": {
-          "add": "Přidat vlastního poskytovatele",
+          "add": "Přidat",
           "name": "Název poskytovatele",
           "nameDescription": "Zobrazuje se v seznamu poskytovatelů.",
-          "namePlaceholder": "Název poskytovatele",
-          "delete": "Odstranit tohoto poskytovatele"
+          "namePlaceholder": "Název poskytovatele"
         },
         "apiFormat": {
           "title": "Formát API",

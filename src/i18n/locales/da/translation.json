@@ -657,11 +657,10 @@
           "description": "Vælg en OpenAI- eller Anthropic-kompatibel udbyder."
         },
         "customProviders": {
-          "add": "Tilføj en brugerdefineret udbyder",
+          "add": "Tilføj",
           "name": "Udbydernavn",
           "nameDescription": "Vises i udbyderlisten.",
-          "namePlaceholder": "Udbydernavn",
-          "delete": "Slet denne udbyder"
+          "namePlaceholder": "Udbydernavn"
         },
         "apiFormat": {
           "title": "API-format",

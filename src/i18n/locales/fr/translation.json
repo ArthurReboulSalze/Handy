@@ -657,11 +657,10 @@
           "description": "Sélectionnez un fournisseur compatible OpenAI ou Anthropic."
         },
         "customProviders": {
-          "add": "Ajouter un fournisseur personnalisé",
+          "add": "Ajouter",
           "name": "Nom du fournisseur",
           "nameDescription": "Affiché dans la liste des fournisseurs.",
-          "namePlaceholder": "Nom du fournisseur",
-          "delete": "Supprimer ce fournisseur"
+          "namePlaceholder": "Nom du fournisseur"
         },
         "apiFormat": {
           "title": "Format d'API",

@@ -657,11 +657,10 @@
           "description": "OpenAI 互換または Anthropic 互換のプロバイダーを選択。"
         },
         "customProviders": {
-          "add": "カスタムプロバイダーを追加",
+          "add": "追加",
           "name": "プロバイダー名",
           "nameDescription": "プロバイダー一覧に表示されます。",
-          "namePlaceholder": "プロバイダー名",
-          "delete": "このプロバイダーを削除"
+          "namePlaceholder": "プロバイダー名"
         },
         "apiFormat": {
           "title": "API 形式",

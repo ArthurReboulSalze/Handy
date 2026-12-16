@@ -657,11 +657,10 @@
           "description": "OpenAI-अनुकूल वा Anthropic-अनुकूल प्रदायक चयन गर्नुहोस्।"
         },
         "customProviders": {
-          "add": "अनुकूलन प्रदाता थप्नुहोस्",
+          "add": "थप्नुहोस्",
           "name": "प्रदाताको नाम",
           "nameDescription": "प्रदाता सूचीमा देखाइन्छ।",
-          "namePlaceholder": "प्रदाताको नाम",
-          "delete": "यो प्रदाता मेट्नुहोस्"
+          "namePlaceholder": "प्रदाताको नाम"
         },
         "apiFormat": {
           "title": "API ढाँचा",

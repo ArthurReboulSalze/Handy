@@ -657,11 +657,10 @@
           "description": "اختر مزوداً متوافقاً مع OpenAI أو Anthropic."
         },
         "customProviders": {
-          "add": "إضافة مزوّد مخصص",
+          "add": "إضافة",
           "name": "اسم المزوّد",
           "nameDescription": "يظهر في قائمة المزوّدين.",
-          "namePlaceholder": "اسم المزوّد",
-          "delete": "حذف هذا المزوّد"
+          "namePlaceholder": "اسم المزوّد"
         },
         "apiFormat": {
           "title": "تنسيق API",

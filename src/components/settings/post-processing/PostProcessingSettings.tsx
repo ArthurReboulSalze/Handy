@@ -35,6 +35,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         descriptionMode="tooltip"
         layout="horizontal"
         grouped={true}
+        grow={true}
       >
         <div className="flex items-center gap-2">
           <ProviderSelect
@@ -72,8 +73,9 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               descriptionMode="tooltip"
               layout="horizontal"
               grouped={true}
+              grow={true}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
                 <Input
                   key={state.selectedProviderId}
                   variant="compact"
@@ -83,7 +85,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                   )}
                   onBlur={(e) => state.handleLabelChange(e.target.value)}
                   disabled={state.isLabelUpdating}
-                  className="min-w-[320px]"
+                  className="flex-1 min-w-0"
                 />
                 {state.isCustomProviderInstance && (
                   <Button
@@ -93,7 +95,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                     disabled={state.isDeletingProvider}
                     className="shrink-0"
                   >
-                    {t("settings.postProcessing.api.customProviders.delete")}
+                    {t("common.delete")}
                   </Button>
                 )}
               </div>
@@ -109,6 +111,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               descriptionMode="tooltip"
               layout="horizontal"
               grouped={true}
+              grow={true}
             >
               <Dropdown
                 options={[
@@ -130,6 +133,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                   state.handleApiFormatChange(value as PostProcessApiFormat)
                 }
                 disabled={state.isApiFormatUpdating}
+                className="w-full max-w-[380px]"
               />
             </SettingContainer>
           )}
@@ -141,8 +145,9 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               descriptionMode="tooltip"
               layout="horizontal"
               grouped={true}
+              grow={true}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
                 <BaseUrlField
                   value={state.baseUrl}
                   onBlur={state.handleBaseUrlChange}
@@ -154,7 +159,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                       : t("settings.postProcessing.api.baseUrl.placeholder")
                   }
                   disabled={state.isBaseUrlUpdating}
-                  className="min-w-[380px]"
+                  className="min-w-0"
                 />
               </div>
             </SettingContainer>
@@ -166,8 +171,9 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             descriptionMode="tooltip"
             layout="horizontal"
             grouped={true}
+            grow={true}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full max-w-[380px]">
               <ApiKeyField
                 value={state.apiKey}
                 onBlur={state.handleApiKeyChange}
@@ -175,7 +181,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                   "settings.postProcessing.api.apiKey.placeholder",
                 )}
                 disabled={state.isApiKeyUpdating}
-                className="min-w-[320px]"
+                className="flex-1 min-w-0"
               />
             </div>
           </SettingContainer>
@@ -210,7 +216,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               onSelect={state.handleModelSelect}
               onCreate={state.handleModelCreate}
               onBlur={() => {}}
-              className="flex-1 min-w-[380px]"
+              className="flex-1 min-w-0"
             />
             <ResetButton
               onClick={state.handleRefreshModels}

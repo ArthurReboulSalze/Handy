@@ -657,11 +657,10 @@
           "description": "Välj en OpenAI- eller Anthropic-kompatibel leverantör."
         },
         "customProviders": {
-          "add": "Lägg till en anpassad leverantör",
+          "add": "Lägg till",
           "name": "Leverantörsnamn",
           "nameDescription": "Visas i leverantörslistan.",
-          "namePlaceholder": "Leverantörsnamn",
-          "delete": "Ta bort den här leverantören"
+          "namePlaceholder": "Leverantörsnamn"
         },
         "apiFormat": {
           "title": "API-format",

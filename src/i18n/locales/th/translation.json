@@ -657,11 +657,10 @@
           "description": "เลือกผู้ให้บริการที่รองรับรูปแบบของ OpenAI หรือ Anthropic"
         },
         "customProviders": {
-          "add": "เพิ่มผู้ให้บริการแบบกำหนดเอง",
+          "add": "เพิ่ม",
           "name": "ชื่อผู้ให้บริการ",
           "nameDescription": "แสดงในรายการผู้ให้บริการ",
-          "namePlaceholder": "ชื่อผู้ให้บริการ",
-          "delete": "ลบผู้ให้บริการรายนี้"
+          "namePlaceholder": "ชื่อผู้ให้บริการ"
         },
         "apiFormat": {
           "title": "รูปแบบ API",

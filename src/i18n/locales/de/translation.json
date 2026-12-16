@@ -657,11 +657,10 @@
           "description": "Wähle einen OpenAI- oder Anthropic-kompatiblen Anbieter."
         },
         "customProviders": {
-          "add": "Benutzerdefinierten Anbieter hinzufügen",
+          "add": "Hinzufügen",
           "name": "Anbietername",
           "nameDescription": "Wird in der Anbieterliste angezeigt.",
-          "namePlaceholder": "Anbietername",
-          "delete": "Diesen Anbieter löschen"
+          "namePlaceholder": "Anbietername"
         },
         "apiFormat": {
           "title": "API-Format",
