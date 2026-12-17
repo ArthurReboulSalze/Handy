@@ -121,12 +121,16 @@ const BindingRow: React.FC<BindingRowProps> = ({
         onSelect={(value) => {
           if (!value) return;
           const prompt = prompts.find((p) => p.id === value);
+          // A tag left untouched follows its prompt: it is empty, or still the
+          // default derived from the previous prompt's name. A tag the user
+          // typed is kept, even one not yet committed (blur hasn't fired).
+          const followsPrompt =
+            draftTag === "" ||
+            draftTag === deriveTag(selectedPrompt?.name ?? "");
           onChange({
             ...row,
             prompt_id: value,
-            // A tag left untouched follows its prompt's derived default.
-            // Keep a tag typed but not yet committed (blur hasn't fired).
-            tag: draftTag === "" ? deriveTag(prompt?.name ?? "") : draftTag,
+            tag: followsPrompt ? deriveTag(prompt?.name ?? "") : draftTag,
           });
         }}
         placeholder={t("settings.postProcessing.prompts.selectPrompt")}
