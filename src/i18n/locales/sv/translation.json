@@ -713,6 +713,12 @@
         "cancel": "Avbryt",
         "selectToEdit": "Välj en prompt ovan för att visa och redigera dess detaljer.",
         "createFirst": "Klicka på 'Skapa ny prompt' ovan för att skapa din första prompt för efterbearbetning."
+      },
+      "plamo": {
+        "language": {
+          "title": "Målspråk",
+          "description": "Språket som PLaMo översätter din transkription till."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Högpresterande inferens av OpenAI:s Whisper-modell för automatisk taligenkänning",
           "details": "Handy använder ggml för snabb, lokal tal-till-text-behandling. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transkribera på en extern Orange Pi-server i stället för på den här datorn.",
+        "url": "Server-URL"
       }
     }
   },

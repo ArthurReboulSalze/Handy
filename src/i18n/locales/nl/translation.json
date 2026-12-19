@@ -713,6 +713,12 @@
         "cancel": "Annuleren",
         "selectToEdit": "Selecteer hierboven een prompt om de details te bekijken en te bewerken.",
         "createFirst": "Klik hierboven op 'Nieuwe prompt maken' om je eerste naverwerkingsprompt aan te maken."
+      },
+      "plamo": {
+        "language": {
+          "title": "Doeltaal",
+          "description": "De taal waarin PLaMo je transcript vertaalt."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
           "details": "Handy's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transcribeer op een externe Orange Pi-server in plaats van op deze computer.",
+        "url": "Server-URL"
       }
     }
   },

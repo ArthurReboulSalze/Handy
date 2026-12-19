@@ -713,6 +713,12 @@
         "cancel": "キャンセル",
         "selectToEdit": "上からプロンプトを選択して、詳細を表示・編集します。",
         "createFirst": "上の「新しいプロンプトを作成」をクリックして、最初の後処理プロンプトを作成してください。"
+      },
+      "plamo": {
+        "language": {
+          "title": "翻訳先の言語",
+          "description": "文字起こししたテキストを PLaMo が翻訳する言語。"
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "オンデバイス機械学習推論のための高性能テンソルライブラリ",
           "details": "Handy のローカルの音声からテキストへの文字起こしは transcribe.cpp と ggml を基盤としています。Georgi Gerganov 氏と貢献者の皆様の素晴らしい仕事に感謝します。"
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "このパソコンの代わりにリモートの Orange Pi サーバーで文字起こしします。",
+        "url": "サーバーURL"
       }
     }
   },

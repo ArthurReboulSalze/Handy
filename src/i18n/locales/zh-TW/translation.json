@@ -713,6 +713,12 @@
         "cancel": "取消",
         "selectToEdit": "選擇上方的提示詞以檢視和編輯其詳細資訊",
         "createFirst": "點選上方的「建立新提示詞」來建立您的第一個後處理提示詞"
+      },
+      "plamo": {
+        "language": {
+          "title": "目標語言",
+          "description": "PLaMo 將轉錄文字翻譯成的語言。"
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "針對 OpenAI Whisper 自動語音辨識模型的高效能推理引擎",
           "details": "Handy 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "在遠端 Orange Pi 伺服器上進行轉錄，而不是在本機上。",
+        "url": "伺服器 URL"
       }
     }
   },

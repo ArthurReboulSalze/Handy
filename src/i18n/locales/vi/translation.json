@@ -713,6 +713,12 @@
         "cancel": "Hủy",
         "selectToEdit": "Chọn một prompt ở trên để xem và chỉnh sửa chi tiết.",
         "createFirst": "Nhấn 'Tạo Prompt mới' ở trên để tạo prompt xử lý sau đầu tiên của bạn."
+      },
+      "plamo": {
+        "language": {
+          "title": "Ngôn ngữ đích",
+          "description": "Ngôn ngữ mà PLaMo dịch bản chuyển đổi của bạn sang."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Suy luận hiệu suất cao của mô hình nhận dạng giọng nói tự động Whisper của OpenAI",
           "details": "Handy sử dụng ggml để xử lý chuyển đổi giọng nói thành văn bản nhanh, cục bộ. Cảm ơn công việc tuyệt vời của Georgi Gerganov và các cộng tác viên."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Chuyển đổi trên máy chủ Orange Pi từ xa thay vì trên máy tính này.",
+        "url": "URL máy chủ"
       }
     }
   },

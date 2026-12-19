@@ -713,6 +713,12 @@
         "cancel": "取消",
         "selectToEdit": "选择上方的提示词以查看和编辑其详细信息。",
         "createFirst": "点击上方的「创建新提示词」来创建您的第一个后处理提示词。"
+      },
+      "plamo": {
+        "language": {
+          "title": "目标语言",
+          "description": "PLaMo 将转录文本翻译成的语言。"
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "OpenAI Whisper 自动语音识别模型的高性能推理",
           "details": "Handy 使用 ggml 进行快速的本地语音转文字处理。感谢 Georgi Gerganov 和贡献者们的出色工作。"
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "在远程 Orange Pi 服务器上进行转录，而不是在本机上。",
+        "url": "服务器 URL"
       }
     }
   },

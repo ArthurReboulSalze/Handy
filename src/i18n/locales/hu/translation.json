@@ -713,6 +713,12 @@
         "cancel": "Mégse",
         "selectToEdit": "Válassz ki fent egy promptot a részleteinek megtekintéséhez és szerkesztéséhez.",
         "createFirst": "Az első utófeldolgozási promptod létrehozásához kattints fent az „Új prompt létrehozása” gombra."
+      },
+      "plamo": {
+        "language": {
+          "title": "Célnyelv",
+          "description": "A nyelv, amelyre a PLaMo lefordítja az átírást."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Nagy teljesítményű tenzorkönyvtár gépi tanulási modellek eszközön történő futtatásához",
           "details": "A Handy helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Átitatás távoli Orange Pi-kiszolgálón ezen számítógép helyett.",
+        "url": "Kiszolgáló URL"
       }
     }
   },

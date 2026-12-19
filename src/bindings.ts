@@ -1212,7 +1212,22 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Ask models that can (Cohere Transcribe 2) for a clean transcript, with
  * fillers, repetitions and false starts removed.
  */
-clean_transcript?: boolean; selected_language?: string; 
+clean_transcript?: boolean;
+/**
+ * Route transcription to the Orange Pi pipeline endpoint instead of the
+ * local engine. Overrides the locally selected model while on.
+ */
+remote_transcription_enabled?: boolean;
+/**
+ * Base URL of the Orange Pi transcription service (the pipeline endpoint
+ * lives at `{base}/v1/pipeline`).
+ */
+remote_transcription_base_url?: string;
+/**
+ * Target language of the PLaMo post-processing provider
+ * (`plamo_orangepi`); its prompt is generated from this code.
+ */
+plamo_target_language?: string; selected_language?: string; 
 /**
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.

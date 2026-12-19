@@ -713,6 +713,12 @@
         "cancel": "Annulla",
         "selectToEdit": "Scegli un prompt qui sopra per visualizzare o modificare i dettagli.",
         "createFirst": "Clicca 'Crea un nuovo prompt' qui sopra per creare il tuo primo prompt di post-elaborazione."
+      },
+      "plamo": {
+        "language": {
+          "title": "Lingua di destinazione",
+          "description": "La lingua in cui PLaMo traduce la tua trascrizione."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Inferenza ad alte prestazioni del modello di riconoscimento vocale automatico Whisper di OpenAI",
           "details": "Handy usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Trascrivi su un server Orange Pi remoto invece che su questo computer.",
+        "url": "URL del server"
       }
     }
   },

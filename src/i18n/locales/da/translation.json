@@ -713,6 +713,12 @@
         "cancel": "Annuller",
         "selectToEdit": "Vælg en prompt ovenfor for at se og redigere dens detaljer.",
         "createFirst": "Klik på 'Opret ny prompt' ovenfor for at oprette din første efterbehandlingsprompt."
+      },
+      "plamo": {
+        "language": {
+          "title": "Målsprog",
+          "description": "Sproget, som PLaMo oversætter din transskription til."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Højtydende tensor-bibliotek til maskinlæringsinferens på enheden",
           "details": "Handys lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transskriber på en ekstern Orange Pi-server i stedet for på denne computer.",
+        "url": "Server-URL"
       }
     }
   },

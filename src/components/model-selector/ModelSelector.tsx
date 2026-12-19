@@ -12,6 +12,7 @@ import {
 import ModelStatusButton from "./ModelStatusButton";
 import ModelDropdown from "./ModelDropdown";
 import DownloadProgressDisplay from "./DownloadProgressDisplay";
+import { RemotePiSettings } from "./RemotePiSettings";
 
 import { ModelStateEvent } from "@/lib/types/events";
 
@@ -250,6 +251,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
 
       {/* Download Progress Bar for Models */}
       <DownloadProgressDisplay downloadProgress={downloadProgress} />
+
+      {/* Orange Pi override of the local engine */}
+      <RemotePiSettings />
     </>
   );
 };

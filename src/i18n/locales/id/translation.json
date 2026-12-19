@@ -713,6 +713,12 @@
         "cancel": "Batal",
         "selectToEdit": "Pilih prompt di atas untuk melihat dan mengedit detailnya.",
         "createFirst": "Klik 'Buat Prompt Baru' di atas untuk membuat prompt pascaproses pertama Anda."
+      },
+      "plamo": {
+        "language": {
+          "title": "Bahasa Target",
+          "description": "Bahasa yang digunakan PLaMo untuk menerjemahkan transkripsi Anda."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Pustaka tensor berkinerja tinggi untuk inferensi pembelajaran mesin di perangkat",
           "details": "Fitur ucapan-ke-teks lokal Handy dibangun menggunakan transcribe.cpp dan ggml. Terima kasih kepada Georgi Gerganov dan para kontributor atas karya luar biasa mereka."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transkripsi di server Orange Pi jarak jauh alih-alih di komputer ini.",
+        "url": "URL Server"
       }
     }
   },

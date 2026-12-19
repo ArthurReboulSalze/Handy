@@ -713,6 +713,12 @@
         "cancel": "ביטול",
         "selectToEdit": "בחר פרומפט למעלה כדי לצפות בפרטים שלו ולערוך אותם.",
         "createFirst": "לחץ על 'צור פרומפט חדש' למעלה כדי ליצור את פרומפט העיבוד הראשון שלך."
+      },
+      "plamo": {
+        "language": {
+          "title": "שפת יעד",
+          "description": "השפה אליה PLaMo מתרגם את התמליל שלך."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "הסקה מהירה לביצועים גבוהים עבור מודל זיהוי הדיבור Whisper של OpenAI",
           "details": "Handy משתמש ב-ggml לתמלול מהיר ומקומי. תודה לעבודה המדהימה של Georgi Gerganov וכל התורמים."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "תמלול בשרת Orange Pi מרוחק במקום במחשב זה.",
+        "url": "כתובת URL של השרת"
       }
     }
   },

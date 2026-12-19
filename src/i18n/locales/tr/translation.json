@@ -713,6 +713,12 @@
         "cancel": "İptal",
         "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
         "createFirst": "İlk son işlem promptunuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın."
+      },
+      "plamo": {
+        "language": {
+          "title": "Hedef Dil",
+          "description": "PLaMo'nun transkripsiyonunuzu çevirdiği dil."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Cihaz üzerinde makine öğrenmesi çıkarımı için yüksek performanslı tensör kütüphanesi",
           "details": "Handy'nin yerel konuşmadan metne dönüştürme özelliği transcribe.cpp ve ggml üzerine kuruludur. Georgi Gerganov'a ve katkıda bulunanlara harika çalışmaları için teşekkür ederiz."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Bu bilgisayar yerine uzak bir Orange Pi sunucusunda transkripsiyon yapın.",
+        "url": "Sunucu URL'si"
       }
     }
   },

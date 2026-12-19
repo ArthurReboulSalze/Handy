@@ -713,6 +713,12 @@
         "cancel": "Zrušit",
         "selectToEdit": "Vyberte výše prompt, abyste zobrazili a upravili jeho podrobnosti.",
         "createFirst": "Klikněte nahoře na 'Vytvořit nový prompt' a vytvořte svůj první prompt pro následné zpracování."
+      },
+      "plamo": {
+        "language": {
+          "title": "Cílový jazyk",
+          "description": "Jazyk, do kterého PLaMo překládá váš přepis."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Vysoce výkonné inferenční zpracování modelu automatického rozpoznávání řeči Whisper od OpenAI",
           "details": "Handy používá ggml pro rychlé lokální zpracování řeči na text. Díky skvělé práci Georgiho Gerganova a přispěvatelů."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Přepisovat na vzdáleném serveru Orange Pi místo na tomto počítači.",
+        "url": "URL serveru"
       }
     }
   },

@@ -713,6 +713,12 @@
         "cancel": "Cancelar",
         "selectToEdit": "Selecione um prompt acima para visualizar e editar seus detalhes.",
         "createFirst": "Clique em 'Criar Novo Prompt' acima para criar seu primeiro prompt de pós-processamento."
+      },
+      "plamo": {
+        "language": {
+          "title": "Idioma de destino",
+          "description": "O idioma para o qual o PLaMo traduz a sua transcrição."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Inferência de alto desempenho do modelo de reconhecimento automático de fala Whisper da OpenAI",
           "details": "O Handy usa ggml para processamento rápido e local de fala para texto. Agradecemos ao incrível trabalho de Georgi Gerganov e colaboradores."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transcrever num servidor Orange Pi remoto em vez de neste computador.",
+        "url": "URL do servidor"
       }
     }
   },

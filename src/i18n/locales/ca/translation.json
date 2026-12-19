@@ -713,6 +713,12 @@
         "cancel": "Cancel·leu",
         "selectToEdit": "Seleccioneu una indicació more amunt per veure'n i editar-ne els detalls.",
         "createFirst": "Feu clic a «Creeu una indicació nova» més amunt per crear la primera indicació de postprocessament."
+      },
+      "plamo": {
+        "language": {
+          "title": "Llengua de destinació",
+          "description": "La llengua a la qual PLaMo tradueix la transcripció."
+        }
       }
     },
     "history": {
@@ -922,6 +928,13 @@
           "description": "Biblioteca de tensors d'alt rendiment per a la inferència d'aprenentatge automàtic al dispositiu",
           "details": "La transcripció local de veu a text del Handy es basa en el transcribe.cpp i el ggml. Gràcies a la gran feina de Georgi Gerganov i dels col·laboradors."
         }
+      }
+    },
+    "model": {
+      "remotePi": {
+        "title": "Orange Pi",
+        "description": "Transcripció en un servidor Orange Pi remot en lloc d'aquest ordinador.",
+        "url": "URL del servidor"
       }
     }
   },
