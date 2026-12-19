@@ -545,11 +545,24 @@ pub(crate) async fn process_transcription_output(
     if post_process {
         // A reply that's blank once cleaned is no better than none.
         let selected_prompt = settings.resolve_post_process_prompt(prompt_override.as_deref());
+        // PLaMo is translation-only: its post-processing runs with the
+        // generated PFML3 prompt for the chosen target language, never the
+        // user's prompt.
+        let prompt_text = if settings.post_process_provider_id
+            == crate::settings::PLAMO_PROVIDER_ID
+        {
+            crate::settings::plamo_translation_prompt(&settings.plamo_target_language)
+        } else {
+            selected_prompt
+                .as_ref()
+                .map(|prompt| prompt.prompt.clone())
+                .unwrap_or_default()
+        };
         let outcome = match selected_prompt {
             None => PostProcessOutcome::Failed,
-            Some(prompt) => match tokio::time::timeout(
+            Some(_) => match tokio::time::timeout(
                 POST_PROCESS_TIMEOUT,
-                post_process_transcription(&settings, &prompt.prompt, &final_text),
+                post_process_transcription(&settings, &prompt_text, &final_text),
             )
             .await
             {
@@ -571,7 +584,7 @@ pub(crate) async fn process_transcription_output(
             PostProcessOutcome::Done(processed_text) => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
-                post_process_prompt = selected_prompt.map(|prompt| prompt.prompt.clone());
+                post_process_prompt = Some(prompt_text.clone());
             }
         }
     }
