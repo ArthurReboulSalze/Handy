@@ -14,9 +14,9 @@
 //! post-processed text and is only sent when the server post-processed, so
 //! the client falls back to `text` without it.
 //!
-//! This module is self-contained on purpose and is not wired into the app
-//! yet, so nothing in `lib.rs` reaches it. `src-tauri/tests/pi_pipeline.rs`
-//! mounts it for `cargo test pi_pipeline` until that happens.
+//! This module is wired into the app: `managers/transcription.rs` calls
+//! `post_pipeline` when `remote_transcription_enabled` is on, in place of the
+//! local engine.
 
 use std::time::Duration;
 

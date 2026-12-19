@@ -20,6 +20,7 @@ mod memory;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod pi_pipeline;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;

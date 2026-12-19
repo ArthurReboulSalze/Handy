@@ -16,6 +16,7 @@ use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
 use crate::managers::model::ModelManager;
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::overlay;
+use crate::pi_pipeline;
 use crate::settings::{
     get_settings, AppSettings, ChineseScript, ModelUnloadTimeout, TranscribeAcceleratorSetting,
 };
@@ -1019,11 +1020,15 @@ impl TranscriptionManager {
             });
         }
 
+        let settings = get_settings(&self.app_handle);
+        if settings.remote_transcription_enabled {
+            return self.transcribe_remote(&settings, audio, started);
+        }
+
         let outcome = match live {
             Some(outcome) => outcome,
             None => self.decode_batch(audio)?,
         };
-        let settings = get_settings(&self.app_handle);
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
@@ -1059,6 +1064,56 @@ impl TranscriptionManager {
         Ok(Transcription {
             text: final_result,
             language: Some(language),
+        })
+    }
+
+    /// Transcribe through the Orange Pi pipeline server instead of the local
+    /// engine. The pipeline replaces only the speech-to-text step; post-
+    /// processing stays in Handy like with any other transcription source.
+    fn transcribe_remote(
+        &self,
+        settings: &AppSettings,
+        audio: Vec<f32>,
+        started: Instant,
+    ) -> Result<Transcription> {
+        let wav = encode_wav_16k_mono(&audio).map_err(anyhow::Error::msg)?;
+        let options = pi_pipeline::PipelineOptions {
+            language: settings.selected_language.clone(),
+            clean: settings.clean_transcript,
+            // Post-processing and translation are Handy's own stages, so the
+            // pipeline runs without them here.
+            prompt: None,
+            translate_to: None,
+        };
+        let client = reqwest::Client::new();
+        let outcome = tauri::async_runtime::block_on(pi_pipeline::post_pipeline(
+            &client,
+            &settings.remote_transcription_base_url,
+            &wav,
+            &options,
+        ))
+        .map_err(anyhow::Error::msg)?;
+
+        let elapsed_secs = started.elapsed().as_secs_f64();
+        let audio_secs = audio.len() as f64 / 16_000.0;
+        info!(
+            "Remote transcription completed in {:.2}s for {:.2}s of audio ({:.2}x real-time)",
+            elapsed_secs,
+            audio_secs,
+            real_time_factor(audio_secs, elapsed_secs)
+        );
+
+        let chosen = settings.selected_language != "auto";
+        Ok(Transcription {
+            text: outcome.result,
+            language: Some(LanguageDecision {
+                language: chosen.then(|| settings.selected_language.clone()),
+                source: if chosen {
+                    LanguageSource::Selected
+                } else {
+                    LanguageSource::Model
+                },
+            }),
         })
     }
 
@@ -1557,6 +1612,30 @@ fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
     } else {
         0.0
     }
+}
+
+/// Encode 16 kHz mono PCM samples as a 16-bit WAV in memory, the format the
+/// Orange Pi pipeline server accepts.
+fn encode_wav_16k_mono(samples: &[f32]) -> Result<Vec<u8>, String> {
+    let mut cursor = std::io::Cursor::new(Vec::new());
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 16_000,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut writer =
+        hound::WavWriter::new(&mut cursor, spec).map_err(|e| format!("WAV encode failed: {e}"))?;
+    for sample in samples {
+        let clamped = sample.clamp(-1.0, 1.0);
+        writer
+            .write_sample((clamped * i16::MAX as f32) as i16)
+            .map_err(|e| format!("WAV encode failed: {e}"))?;
+    }
+    writer
+        .finalize()
+        .map_err(|e| format!("WAV encode failed: {e}"))?;
+    Ok(cursor.into_inner())
 }
 
 /// Resolve how confidently Handy knows the language of the text produced by a
