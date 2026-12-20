@@ -546,12 +546,13 @@ pub(crate) async fn process_transcription_output(
         // A reply that's blank once cleaned is no better than none.
         let selected_prompt = settings.resolve_post_process_prompt(prompt_override.as_deref());
         // With the Orange Pi override on, post-processing is locked to PLaMo
-        // on the Pi with the generated PFML3 prompt; otherwise PLaMo behaves
-        // like any other provider when it is the selected one.
+        // on the Pi with the generated PFML3 prompt; PLaMo selected as the
+        // provider behaves the same way (its prompt is generated, never the
+        // user's), so both cases share the lock.
         let remote = settings.remote_transcription_enabled;
-        let prompt_text = if remote
-            || settings.post_process_provider_id == crate::settings::PLAMO_PROVIDER_ID
-        {
+        let is_plamo = remote
+            || settings.post_process_provider_id == crate::settings::PLAMO_PROVIDER_ID;
+        let prompt_text = if is_plamo {
             crate::settings::plamo_translation_prompt(&settings.plamo_target_language)
         } else {
             selected_prompt
@@ -560,7 +561,7 @@ pub(crate) async fn process_transcription_output(
                 .unwrap_or_default()
         };
         let mut effective = settings.clone();
-        if remote {
+        if is_plamo {
             effective.post_process_provider_id =
                 crate::settings::PLAMO_PROVIDER_ID.to_string();
             effective.post_process_models.insert(
@@ -568,7 +569,7 @@ pub(crate) async fn process_transcription_output(
                 "plamo-3-translate".to_string(),
             );
         }
-        let outcome = if remote || selected_prompt.is_some() {
+        let outcome = if is_plamo || selected_prompt.is_some() {
             match tokio::time::timeout(
                 POST_PROCESS_TIMEOUT,
                 post_process_transcription(&effective, &prompt_text, &final_text),

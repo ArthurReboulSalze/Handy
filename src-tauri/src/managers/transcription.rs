@@ -1086,13 +1086,21 @@ impl TranscriptionManager {
             translate_to: None,
         };
         let client = reqwest::Client::new();
-        let outcome = tauri::async_runtime::block_on(pi_pipeline::post_pipeline(
-            &client,
-            &settings.remote_transcription_base_url,
-            &wav,
-            &options,
-        ))
-        .map_err(anyhow::Error::msg)?;
+        // complete() runs inside the async runtime (dictation calls it from an
+        // async task), where tauri's block_on panics. A private runtime is
+        // safe from either context.
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| anyhow::anyhow!("remote transcription runtime: {e}"))?;
+        let outcome = runtime
+            .block_on(pi_pipeline::post_pipeline(
+                &client,
+                &settings.remote_transcription_base_url,
+                &wav,
+                &options,
+            ))
+            .map_err(anyhow::Error::msg)?;
 
         let elapsed_secs = started.elapsed().as_secs_f64();
         let audio_secs = audio.len() as f64 / 16_000.0;
