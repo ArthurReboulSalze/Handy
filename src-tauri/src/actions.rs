@@ -545,11 +545,12 @@ pub(crate) async fn process_transcription_output(
     if post_process {
         // A reply that's blank once cleaned is no better than none.
         let selected_prompt = settings.resolve_post_process_prompt(prompt_override.as_deref());
-        // PLaMo is translation-only: its post-processing runs with the
-        // generated PFML3 prompt for the chosen target language, never the
-        // user's prompt.
-        let prompt_text = if settings.post_process_provider_id
-            == crate::settings::PLAMO_PROVIDER_ID
+        // With the Orange Pi override on, post-processing is locked to PLaMo
+        // on the Pi with the generated PFML3 prompt; otherwise PLaMo behaves
+        // like any other provider when it is the selected one.
+        let remote = settings.remote_transcription_enabled;
+        let prompt_text = if remote
+            || settings.post_process_provider_id == crate::settings::PLAMO_PROVIDER_ID
         {
             crate::settings::plamo_translation_prompt(&settings.plamo_target_language)
         } else {
@@ -558,11 +559,19 @@ pub(crate) async fn process_transcription_output(
                 .map(|prompt| prompt.prompt.clone())
                 .unwrap_or_default()
         };
-        let outcome = match selected_prompt {
-            None => PostProcessOutcome::Failed,
-            Some(_) => match tokio::time::timeout(
+        let mut effective = settings.clone();
+        if remote {
+            effective.post_process_provider_id =
+                crate::settings::PLAMO_PROVIDER_ID.to_string();
+            effective.post_process_models.insert(
+                crate::settings::PLAMO_PROVIDER_ID.to_string(),
+                "plamo-3-translate".to_string(),
+            );
+        }
+        let outcome = if remote || selected_prompt.is_some() {
+            match tokio::time::timeout(
                 POST_PROCESS_TIMEOUT,
-                post_process_transcription(&settings, &prompt_text, &final_text),
+                post_process_transcription(&effective, &prompt_text, &final_text),
             )
             .await
             {
@@ -576,7 +585,9 @@ pub(crate) async fn process_transcription_output(
                     );
                     PostProcessOutcome::Failed
                 }
-            },
+            }
+        } else {
+            PostProcessOutcome::Failed
         };
         match outcome {
             PostProcessOutcome::Skipped => {}

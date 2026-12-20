@@ -2,7 +2,9 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ToggleSwitch } from "../ui/ToggleSwitch";
 import { Input } from "../ui/Input";
+import { Dropdown } from "../ui/Dropdown";
 import { useSettings } from "../../hooks/useSettings";
+import { PLAMO_TARGET_LANGUAGES } from "@/lib/plamoLanguages";
 
 /** The Orange Pi override of the local transcription engine: a switch plus
  * the server URL, shown where the model is chosen. */
@@ -12,6 +14,7 @@ export const RemotePiSettings: React.FC = React.memo(() => {
 
   const enabled = getSetting("remote_transcription_enabled") || false;
   const baseUrl = getSetting("remote_transcription_base_url") || "";
+  const targetLanguage = getSetting("plamo_target_language") || "en";
 
   return (
     <div className="space-y-2">
@@ -35,6 +38,15 @@ export const RemotePiSettings: React.FC = React.memo(() => {
             }
           }}
           disabled={isUpdating("remote_transcription_base_url")}
+          className="w-full max-w-[380px]"
+        />
+      )}
+      {enabled && (
+        <Dropdown
+          options={PLAMO_TARGET_LANGUAGES}
+          selectedValue={targetLanguage}
+          onSelect={(value) => updateSetting("plamo_target_language", value)}
+          disabled={isUpdating("plamo_target_language")}
           className="w-full max-w-[380px]"
         />
       )}
