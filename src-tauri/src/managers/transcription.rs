@@ -252,6 +252,17 @@ const REMOTE_PAUSE: Duration = Duration::from_millis(250);
 /// How often the worker wakes to notice a pause with no new frames.
 const REMOTE_TICK: Duration = Duration::from_millis(100);
 
+/// The Pi's transcription drops an ellipsis at every pause it hears; on a
+/// streamed dictation those pile up at the chunk joins. Strip them (and the
+/// spaces they leave) from remote results.
+fn strip_remote_ellipses(text: &str) -> String {
+    text.replace("…", " ")
+        .replace("...", " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Whether buffered speech is ready to send: at the hard cap, or past the
 /// floor and confirmed by a pause of at least `silence`.
 fn remote_chunk_ready(pending: usize, silence: Duration) -> bool {
@@ -1167,7 +1178,7 @@ impl TranscriptionManager {
             if let Some(text) = self.remote_partial.lock().unwrap().take() {
                 let chosen = settings.selected_language != "auto";
                 return Ok(Transcription {
-                    text,
+                    text: strip_remote_ellipses(&text),
                     language: Some(LanguageDecision {
                         language: chosen.then(|| settings.selected_language.clone()),
                         source: if chosen {
@@ -1262,7 +1273,7 @@ impl TranscriptionManager {
 
         let chosen = settings.selected_language != "auto";
         Ok(Transcription {
-            text: outcome.result,
+            text: strip_remote_ellipses(&outcome.result),
             language: Some(LanguageDecision {
                 language: chosen.then(|| settings.selected_language.clone()),
                 source: if chosen {
@@ -2258,6 +2269,12 @@ mod tests {
         assert!(remote_chunk_ready(REMOTE_CHUNK_MIN_SAMPLES, REMOTE_PAUSE));
         // Hard cap: send even with no pause.
         assert!(remote_chunk_ready(REMOTE_CHUNK_MAX_SAMPLES, Duration::ZERO));
+    }
+
+    #[test]
+    fn remote_ellipses_are_stripped() {
+        assert_eq!(strip_remote_ellipses("Salut … Allô ... ça va ?"), "Salut Allô ça va ?");
+        assert_eq!(strip_remote_ellipses("Rien à voir."), "Rien à voir.");
     }
 
     fn languages(codes: &[&str]) -> Vec<String> {
