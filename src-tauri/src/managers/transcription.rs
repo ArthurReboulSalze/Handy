@@ -981,22 +981,22 @@ impl TranscriptionManager {
     }
 
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
-    /// a file from the CLI.
+    /// a file from the CLI. Sync entry point for threads outside the runtime.
     pub fn transcribe(&self, audio: Vec<f32>) -> Result<String> {
-        Ok(self.complete(Instant::now(), audio, None)?.text)
+        Ok(tauri::async_runtime::block_on(self.complete(Instant::now(), audio, None))?.text)
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
-    pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
+    pub async fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live)
+        self.complete(started, samples, live).await
     }
 
     /// The final text of one transcription, from its live result or else a
     /// batch run of `audio`. Every transcription finishes here.
-    fn complete(
+    async fn complete(
         &self,
         started: Instant,
         audio: Vec<f32>,
@@ -1022,7 +1022,7 @@ impl TranscriptionManager {
 
         let settings = get_settings(&self.app_handle);
         if settings.remote_transcription_enabled {
-            return self.transcribe_remote(&settings, audio, started);
+            return self.transcribe_remote(&settings, audio, started).await;
         }
 
         let outcome = match live {
@@ -1070,7 +1070,7 @@ impl TranscriptionManager {
     /// Transcribe through the Orange Pi pipeline server instead of the local
     /// engine. The pipeline replaces only the speech-to-text step; post-
     /// processing stays in Handy like with any other transcription source.
-    fn transcribe_remote(
+    async fn transcribe_remote(
         &self,
         settings: &AppSettings,
         audio: Vec<f32>,
@@ -1086,21 +1086,14 @@ impl TranscriptionManager {
             translate_to: None,
         };
         let client = reqwest::Client::new();
-        // complete() runs inside the async runtime (dictation calls it from an
-        // async task), where tauri's block_on panics. A private runtime is
-        // safe from either context.
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|e| anyhow::anyhow!("remote transcription runtime: {e}"))?;
-        let outcome = runtime
-            .block_on(pi_pipeline::post_pipeline(
-                &client,
-                &settings.remote_transcription_base_url,
-                &wav,
-                &options,
-            ))
-            .map_err(anyhow::Error::msg)?;
+        let outcome = pi_pipeline::post_pipeline(
+            &client,
+            &settings.remote_transcription_base_url,
+            &wav,
+            &options,
+        )
+        .await
+        .map_err(anyhow::Error::msg)?;
 
         let elapsed_secs = started.elapsed().as_secs_f64();
         let audio_secs = audio.len() as f64 / 16_000.0;

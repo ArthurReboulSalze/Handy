@@ -141,6 +141,18 @@ const settingUpdaters: {
     commands.changeTranslateToEnglishSetting(value as boolean),
   clean_transcript: (value) =>
     commands.changeCleanTranscriptSetting(value as boolean),
+  remote_transcription_enabled: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_transcription_enabled",
+      String(value as boolean),
+    ),
+  remote_transcription_base_url: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_transcription_base_url",
+      value as string,
+    ),
+  plamo_target_language: (value) =>
+    commands.changeOrangePiSetting("plamo_target_language", value as string),
   selected_language: (value) =>
     commands.changeSelectedLanguageSetting(value as string),
   overlay_position: (value) =>

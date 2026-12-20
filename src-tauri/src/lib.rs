@@ -775,6 +775,7 @@ pub fn run(cli_args: CliArgs) {
             commands::get_default_settings,
             commands::get_log_dir_path,
             commands::set_log_level,
+            commands::change_orange_pi_setting,
             commands::open_recordings_folder,
             commands::open_log_dir,
             commands::open_app_data_dir,

@@ -58,6 +58,32 @@ pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
     Ok(log_dir.to_string_lossy().to_string())
 }
 
+/// One command for the Orange Pi override settings: they are a small group
+/// with no per-setting behaviour, so a keyed updater keeps the store simple.
+#[specta::specta]
+#[tauri::command]
+pub fn change_orange_pi_setting(
+    app: AppHandle,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    match key.as_str() {
+        "remote_transcription_enabled" => {
+            settings.remote_transcription_enabled = value == "true";
+        }
+        "remote_transcription_base_url" => {
+            settings.remote_transcription_base_url = value;
+        }
+        "plamo_target_language" => {
+            settings.plamo_target_language = value;
+        }
+        other => return Err(format!("Unknown Orange Pi setting: {other}")),
+    }
+    write_settings(&app, settings);
+    Ok(())
+}
+
 #[specta::specta]
 #[tauri::command]
 pub fn set_log_level(app: AppHandle, level: LogLevel) -> Result<(), String> {
