@@ -27,7 +27,7 @@ export const RemotePiSettings: React.FC = React.memo(() => {
         <Input
           variant="compact"
           defaultValue={baseUrl}
-          placeholder="http://192.168.1.40:8882"
+          placeholder="http://192.168.1.40:8884"
           onBlur={(e) => {
             const trimmed = e.target.value.trim();
             if (trimmed && trimmed !== baseUrl) {

@@ -701,7 +701,7 @@ fn default_translate_to_english() -> bool {
 }
 
 fn default_remote_transcription_base_url() -> String {
-    "http://192.168.1.40:8882".to_string()
+    "http://192.168.1.40:8884".to_string()
 }
 
 fn default_plamo_target_language() -> String {
