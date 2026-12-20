@@ -527,6 +527,11 @@ pub struct AppSettings {
     /// local engine. Overrides the locally selected model while on.
     #[serde(default)]
     pub remote_transcription_enabled: bool,
+    /// Stream dictation to the Orange Pi in pause-delimited chunks while
+    /// speaking, instead of one upload at the end. Off keeps the proven
+    /// whole-recording upload.
+    #[serde(default)]
+    pub remote_streaming_enabled: bool,
     /// Base URL of the Orange Pi transcription service (the pipeline endpoint
     /// lives at `{base}/v1/pipeline`).
     #[serde(default = "default_remote_transcription_base_url")]
@@ -1138,6 +1143,7 @@ pub fn get_default_settings() -> AppSettings {
         translate_to_english: false,
         clean_transcript: false,
         remote_transcription_enabled: false,
+        remote_streaming_enabled: false,
         remote_transcription_base_url: default_remote_transcription_base_url(),
         selected_language: "auto".to_string(),
         overlay_position: default_overlay_position(),

@@ -1229,12 +1229,17 @@ clean_transcript?: boolean;
  * Route transcription to the Orange Pi pipeline endpoint instead of the
  * local engine. Overrides the locally selected model while on.
  */
-remote_transcription_enabled?: boolean; 
+remote_transcription_enabled?: boolean;
+/**
+ * Stream dictation to the Orange Pi in pause-delimited chunks while
+ * speaking, instead of one upload at the end.
+ */
+remote_streaming_enabled?: boolean; 
 /**
  * Base URL of the Orange Pi transcription service (the pipeline endpoint
  * lives at `{base}/v1/pipeline`).
  */
-remote_transcription_base_url?: string; selected_language?: string;
+remote_transcription_base_url?: string; selected_language?: string; 
 /**
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.

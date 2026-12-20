@@ -72,6 +72,9 @@ pub fn change_orange_pi_setting(
         "remote_transcription_enabled" => {
             settings.remote_transcription_enabled = value == "true";
         }
+        "remote_streaming_enabled" => {
+            settings.remote_streaming_enabled = value == "true";
+        }
         "remote_transcription_base_url" => {
             settings.remote_transcription_base_url = value;
         }

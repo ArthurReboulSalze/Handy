@@ -934,7 +934,11 @@
       "remotePi": {
         "title": "Orange Pi",
         "description": "Transcribe on a remote Orange Pi server instead of on this computer.",
-        "url": "Server URL"
+        "url": "Server URL",
+        "streaming": {
+          "title": "Real-time streaming",
+          "description": "Send audio to the Pi in short chunks while you speak, so it starts transcribing before you finish. Off sends the whole recording at the end."
+        }
       }
     }
   },

@@ -11,6 +11,7 @@ export const RemotePiSettings: React.FC = React.memo(() => {
   const { getSetting, updateSetting, isUpdating } = useSettings();
 
   const enabled = getSetting("remote_transcription_enabled") || false;
+  const streaming = getSetting("remote_streaming_enabled") || false;
   const baseUrl = getSetting("remote_transcription_base_url") || "";
 
   return (
@@ -36,6 +37,16 @@ export const RemotePiSettings: React.FC = React.memo(() => {
           }}
           disabled={isUpdating("remote_transcription_base_url")}
           className="w-full max-w-[380px]"
+        />
+      )}
+      {enabled && (
+        <ToggleSwitch
+          checked={streaming}
+          onChange={(on) => updateSetting("remote_streaming_enabled", on)}
+          isUpdating={isUpdating("remote_streaming_enabled")}
+          label={t("settings.model.remotePi.streaming.title")}
+          description={t("settings.model.remotePi.streaming.description")}
+          descriptionMode="tooltip"
         />
       )}
     </div>

@@ -713,7 +713,11 @@ impl ShortcutAction for TranscribeAction {
             streaming: model_supports_streaming,
             long_form: false,
         };
-        if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
+        if settings.remote_transcription_enabled && settings.remote_streaming_enabled {
+            // Remote mode: send audio to the Pi in chunks while speaking
+            // instead of decoding live locally (no model is loaded).
+            tm.start_remote_stream();
+        } else if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
             tm.start_stream();
         }
         let plan_elapsed = plan_started.elapsed();

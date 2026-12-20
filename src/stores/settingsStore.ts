@@ -146,6 +146,11 @@ const settingUpdaters: {
       "remote_transcription_enabled",
       String(value as boolean),
     ),
+  remote_streaming_enabled: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_streaming_enabled",
+      String(value as boolean),
+    ),
   remote_transcription_base_url: (value) =>
     commands.changeOrangePiSetting(
       "remote_transcription_base_url",

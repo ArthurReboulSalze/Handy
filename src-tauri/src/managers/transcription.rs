@@ -242,6 +242,23 @@ impl Drop for StreamWorkerGuard {
     }
 }
 
+/// Remote (Orange Pi) streaming chunking. The sink only forwards speech
+/// frames, so a pause shows up as a gap with no frames. A chunk goes out as
+/// soon as a pause confirms at least `REMOTE_CHUNK_MIN_SAMPLES` of speech,
+/// or hard at `REMOTE_CHUNK_MAX_SAMPLES` when no pause comes.
+const REMOTE_CHUNK_MIN_SAMPLES: usize = 24_000; // 1.5 s at 16 kHz
+const REMOTE_CHUNK_MAX_SAMPLES: usize = 32_000; // 2.0 s at 16 kHz
+const REMOTE_PAUSE: Duration = Duration::from_millis(250);
+/// How often the worker wakes to notice a pause with no new frames.
+const REMOTE_TICK: Duration = Duration::from_millis(100);
+
+/// Whether buffered speech is ready to send: at the hard cap, or past the
+/// floor and confirmed by a pause of at least `silence`.
+fn remote_chunk_ready(pending: usize, silence: Duration) -> bool {
+    pending >= REMOTE_CHUNK_MAX_SAMPLES
+        || (pending >= REMOTE_CHUNK_MIN_SAMPLES && silence >= REMOTE_PAUSE)
+}
+
 #[derive(Clone)]
 pub struct TranscriptionManager {
     /// The transcribe-cpp engine: owns the worker process, its model, and
@@ -273,6 +290,10 @@ pub struct TranscriptionManager {
     /// yet. This prevents a second worker from starting after finalize/cancel
     /// closes the router but before the first worker has fully exited.
     active_stream_worker: Arc<AtomicU64>,
+    /// Joined text of the chunks a remote (Orange Pi) stream sent while the
+    /// person spoke. Set by the remote stream worker on finalize; `complete()`
+    /// takes it instead of uploading the whole recording.
+    remote_partial: Arc<Mutex<Option<String>>>,
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
@@ -298,6 +319,7 @@ impl TranscriptionManager {
             stream_active: Arc::new(AtomicBool::new(false)),
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
+            remote_partial: Arc::new(Mutex::new(None)),
             job_active: Arc::new(AtomicBool::new(false)),
             language_detector: Arc::new(LanguageDetector::default()),
         };
@@ -925,6 +947,124 @@ impl TranscriptionManager {
         // worker's flags.
     }
 
+    /// Start a remote (Orange Pi) stream: frames are buffered and sent to the
+    /// pipeline server in pause-delimited chunks while the person speaks, so
+    /// the Pi transcribes ahead of the end of the dictation. Same router and
+    /// worker flags as the local stream worker; finalize joins the chunk
+    /// tasks and stores the joined text in `remote_partial`.
+    pub fn start_remote_stream(&self) {
+        if self.router.is_open() || self.active_stream_worker.load(Ordering::Acquire) != 0 {
+            warn!("start_remote_stream called while a stream worker is already active");
+            return;
+        }
+        let worker_id = self.next_stream_worker_id.fetch_add(1, Ordering::Relaxed);
+        if self
+            .active_stream_worker
+            .compare_exchange(0, worker_id, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            warn!("start_remote_stream lost a race with another stream worker");
+            return;
+        }
+        let (rx, cancelled) = self.router.open();
+        self.stream_active.store(false, Ordering::Release);
+
+        let manager = self.clone();
+        thread::spawn(move || manager.run_remote_stream_worker(rx, cancelled, worker_id));
+    }
+
+    fn run_remote_stream_worker(
+        &self,
+        rx: mpsc::Receiver<StreamCmd>,
+        cancelled: Arc<AtomicBool>,
+        worker_id: u64,
+    ) {
+        let _worker = StreamWorkerGuard {
+            worker_id,
+            active_stream_worker: Arc::clone(&self.active_stream_worker),
+            stream_active: Arc::clone(&self.stream_active),
+        };
+
+        let settings = get_settings(&self.app_handle);
+        let base_url = settings.remote_transcription_base_url.clone();
+        let language = settings.selected_language.clone();
+        let clean = settings.clean_transcript;
+        let client = reqwest::Client::new();
+
+        let mut pending: Vec<f32> = Vec::new();
+        let mut last_frame = Instant::now();
+        let mut tasks: Vec<tauri::async_runtime::JoinHandle<Result<String, String>>> = Vec::new();
+        let mut parts: Vec<String> = Vec::new();
+
+        // Send one buffered chunk to the pipeline in its own task.
+        let emit = |pending: &mut Vec<f32>, tasks: &mut Vec<_>| {
+            let chunk = std::mem::take(pending);
+            let wav = encode_wav_16k_mono(&chunk);
+            let options = pi_pipeline::PipelineOptions {
+                language: language.clone(),
+                clean,
+                prompt: None,
+                translate_to: None,
+            };
+            let client = client.clone();
+            let base_url = base_url.clone();
+            tasks.push(tauri::async_runtime::spawn(async move {
+                let wav = wav?;
+                pi_pipeline::post_pipeline(&client, &base_url, &wav, &options)
+                    .await
+                    .map(|result| result.result)
+            }));
+        };
+
+        loop {
+            let cmd = match rx.recv_timeout(REMOTE_TICK) {
+                Ok(cmd) => Some(cmd),
+                Err(mpsc::RecvTimeoutError::Timeout) => None,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            };
+            match cmd {
+                Some(StreamCmd::Feed(pcm)) => {
+                    if cancelled.load(Ordering::Acquire) {
+                        continue;
+                    }
+                    self.touch_activity();
+                    pending.extend_from_slice(&pcm);
+                    last_frame = Instant::now();
+                    if remote_chunk_ready(pending.len(), Duration::ZERO) {
+                        emit(&mut pending, &mut tasks);
+                    }
+                }
+                Some(StreamCmd::Finalize { reply, .. }) => {
+                    if !pending.is_empty() {
+                        emit(&mut pending, &mut tasks);
+                    }
+                    for task in tasks {
+                        if let Ok(Ok(text)) = tauri::async_runtime::block_on(task) {
+                            if !text.trim().is_empty() {
+                                parts.push(text);
+                            }
+                        }
+                    }
+                    let joined = parts.join(" ");
+                    info!("Remote stream finished with {} chunk(s)", parts.len());
+                    *self.remote_partial.lock().unwrap() = Some(joined);
+                    let _ = reply.send(Ok(None));
+                    return;
+                }
+                // Dropping the pending chunks cancels the dictation.
+                Some(StreamCmd::Cancel) => return,
+                // No frames this tick: a pause may have just opened.
+                None => {
+                    if !cancelled.load(Ordering::Acquire)
+                        && remote_chunk_ready(pending.len(), last_frame.elapsed())
+                    {
+                        emit(&mut pending, &mut tasks);
+                    }
+                }
+            }
+        }
+    }
+
     /// Flush the live decode (a stream, or chunks decoded while recording)
     /// and return what it produced. `recorded_samples` is the length of the
     /// whole recording: a chunked decode that saw less reports no result.
@@ -1022,6 +1162,22 @@ impl TranscriptionManager {
 
         let settings = get_settings(&self.app_handle);
         if settings.remote_transcription_enabled {
+            // A remote stream that ran while the person spoke already sent
+            // its chunks; use its joined text instead of re-uploading.
+            if let Some(text) = self.remote_partial.lock().unwrap().take() {
+                let chosen = settings.selected_language != "auto";
+                return Ok(Transcription {
+                    text,
+                    language: Some(LanguageDecision {
+                        language: chosen.then(|| settings.selected_language.clone()),
+                        source: if chosen {
+                            LanguageSource::Selected
+                        } else {
+                            LanguageSource::Model
+                        },
+                    }),
+                });
+            }
             return self.transcribe_remote(&settings, audio, started).await;
         }
 
@@ -2091,6 +2247,18 @@ pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAcceler
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remote_chunks_wait_for_a_pause_past_the_floor() {
+        // Below the floor: never sent, pause or not.
+        assert!(!remote_chunk_ready(16_000, REMOTE_PAUSE * 4));
+        // Past the floor but no pause yet: wait.
+        assert!(!remote_chunk_ready(REMOTE_CHUNK_MIN_SAMPLES, Duration::ZERO));
+        // Past the floor and a pause: send.
+        assert!(remote_chunk_ready(REMOTE_CHUNK_MIN_SAMPLES, REMOTE_PAUSE));
+        // Hard cap: send even with no pause.
+        assert!(remote_chunk_ready(REMOTE_CHUNK_MAX_SAMPLES, Duration::ZERO));
+    }
 
     fn languages(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|code| (*code).to_string()).collect()
