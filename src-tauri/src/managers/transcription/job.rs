@@ -50,7 +50,9 @@ impl TranscriptionManager {
         }
 
         self.touch_activity();
-        self.initiate_model_load(false);
+        if !crate::settings::get_settings(&self.app_handle).remote_transcription_enabled {
+            self.initiate_model_load(false);
+        }
         // Read once: the model can't change until the job ends.
         let BatchContext {
             settings,

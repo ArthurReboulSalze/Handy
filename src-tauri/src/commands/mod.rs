@@ -8,6 +8,7 @@ use crate::settings::{
 };
 use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
+use std::sync::Arc;
 use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
@@ -64,13 +65,22 @@ pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 pub fn change_orange_pi_setting(
     app: AppHandle,
+    tm: tauri::State<'_, Arc<crate::managers::transcription::TranscriptionManager>>,
     key: String,
     value: String,
 ) -> Result<(), String> {
     let mut settings = get_settings(&app);
     match key.as_str() {
         "remote_transcription_enabled" => {
-            settings.remote_transcription_enabled = value == "true";
+            let enabled = value == "true";
+            settings.remote_transcription_enabled = enabled;
+            // Switching the Pi on frees the local model: nothing should run
+            // locally while the override is active.
+            if enabled && tm.is_model_loaded() {
+                if let Err(e) = tm.unload_model() {
+                    log::warn!("Local model unload after Orange Pi switch: {e}");
+                }
+            }
         }
         "remote_streaming_enabled" => {
             settings.remote_streaming_enabled = value == "true";
