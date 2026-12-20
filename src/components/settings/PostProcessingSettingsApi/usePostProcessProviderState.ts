@@ -103,11 +103,17 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const model = settings?.post_process_models?.[selectedProviderId] ?? "";
 
   const providerOptions = useMemo<DropdownOption[]>(() => {
-    return providers.map((provider) => ({
-      value: provider.id,
-      label: provider.label,
-    }));
-  }, [providers]);
+    return providers
+      .filter(
+        (provider) =>
+          provider.id !== "plamo_orangepi" ||
+          settings?.remote_transcription_enabled === true,
+      )
+      .map((provider) => ({
+        value: provider.id,
+        label: provider.label,
+      }));
+  }, [providers, settings?.remote_transcription_enabled]);
 
   const handleProviderSelect = useCallback(
     async (providerId: string) => {

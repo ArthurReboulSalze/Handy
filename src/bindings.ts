@@ -702,6 +702,10 @@ async setLogLevel(level: LogLevel) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * One command for the Orange Pi override settings: they are a small group
+ * with no per-setting behaviour, so a keyed updater keeps the store simple.
+ */
 async changeOrangePiSetting(key: string, value: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_orange_pi_setting", { key, value }) };
@@ -1230,12 +1234,7 @@ remote_transcription_enabled?: boolean;
  * Base URL of the Orange Pi transcription service (the pipeline endpoint
  * lives at `{base}/v1/pipeline`).
  */
-remote_transcription_base_url?: string; 
-/**
- * Target language of the PLaMo post-processing provider
- * (`plamo_orangepi`); its prompt is generated from this code.
- */
-plamo_target_language?: string; selected_language?: string; 
+remote_transcription_base_url?: string; selected_language?: string;
 /**
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.

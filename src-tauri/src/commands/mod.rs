@@ -75,9 +75,6 @@ pub fn change_orange_pi_setting(
         "remote_transcription_base_url" => {
             settings.remote_transcription_base_url = value;
         }
-        "plamo_target_language" => {
-            settings.plamo_target_language = value;
-        }
         other => return Err(format!("Unknown Orange Pi setting: {other}")),
     }
     write_settings(&app, settings);

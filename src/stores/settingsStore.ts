@@ -151,8 +151,6 @@ const settingUpdaters: {
       "remote_transcription_base_url",
       value as string,
     ),
-  plamo_target_language: (value) =>
-    commands.changeOrangePiSetting("plamo_target_language", value as string),
   selected_language: (value) =>
     commands.changeSelectedLanguageSetting(value as string),
   overlay_position: (value) =>

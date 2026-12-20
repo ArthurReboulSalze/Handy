@@ -22,7 +22,6 @@ import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePos
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { PostProcessBindingsSettings } from "./PostProcessBindingsSettings";
-import { PLAMO_TARGET_LANGUAGES } from "@/lib/plamoLanguages";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
@@ -189,7 +188,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         </>
       )}
 
-      {!state.isAppleProvider && state.selectedProviderId !== "plamo_orangepi" && (
+      {!state.isAppleProvider && (
         <SettingContainer
           title={t("settings.postProcessing.api.model.title")}
           description={
@@ -248,12 +247,6 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
   const selectedPromptId = getSetting("post_process_selected_prompt_id") || "";
   const selectedPrompt =
     prompts.find((prompt) => prompt.id === selectedPromptId) || null;
-
-  // PLaMo is translation-only: its post-processing picks a target language
-  // instead of a prompt.
-  const isPlamo =
-    (getSetting("post_process_provider_id") || "") === "plamo_orangepi";
-  const plamoLanguage = getSetting("plamo_target_language") || "en";
 
   useEffect(() => {
     if (isCreating) return;
@@ -362,27 +355,6 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     !!selectedPrompt &&
     (draftName.trim() !== selectedPrompt.name ||
       draftText.trim() !== selectedPrompt.prompt.trim());
-
-  if (isPlamo) {
-    return (
-      <SettingContainer
-        title={t("settings.postProcessing.plamo.language.title")}
-        description={t("settings.postProcessing.plamo.language.description")}
-        descriptionMode="tooltip"
-        layout="horizontal"
-        grouped={true}
-        grow={true}
-      >
-        <Dropdown
-          options={PLAMO_TARGET_LANGUAGES}
-          selectedValue={plamoLanguage}
-          onSelect={(value) => updateSetting("plamo_target_language", value)}
-          disabled={isUpdating("plamo_target_language")}
-          className="w-full max-w-[380px]"
-        />
-      </SettingContainer>
-    );
-  }
 
   return (
     <SettingContainer

@@ -187,16 +187,6 @@ pub fn is_custom_provider_id(id: &str) -> bool {
 /// The built-in PLaMo translation provider on the Orange Pi.
 pub const PLAMO_PROVIDER_ID: &str = "plamo_orangepi";
 
-/// The PFML3 prompt PLaMo translates with. PLaMo is translation-only, so its
-/// post-processing never uses the user's prompt: only the target language
-/// varies, injected at `lang<|plamo:val|>`. `${output}` carries the
-/// transcription and is replaced when the call runs.
-pub fn plamo_translation_prompt(target_language: &str) -> String {
-    format!(
-        "<|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>input<|plamo:msg|>${{output}}<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{target_language}<|plamo:msg|>"
-    )
-}
-
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum OverlayPosition {
@@ -541,10 +531,6 @@ pub struct AppSettings {
     /// lives at `{base}/v1/pipeline`).
     #[serde(default = "default_remote_transcription_base_url")]
     pub remote_transcription_base_url: String,
-    /// Target language of the PLaMo post-processing provider
-    /// (`plamo_orangepi`); its prompt is generated from this code.
-    #[serde(default = "default_plamo_target_language")]
-    pub plamo_target_language: String,
     #[serde(default = "default_selected_language")]
     pub selected_language: String,
     /// Every language the person dictates in (codes, e.g. ["en", "zh"]),
@@ -702,10 +688,6 @@ fn default_translate_to_english() -> bool {
 
 fn default_remote_transcription_base_url() -> String {
     "http://192.168.1.40:8884".to_string()
-}
-
-fn default_plamo_target_language() -> String {
-    "en".to_string()
 }
 
 fn default_start_hidden() -> bool {
@@ -926,8 +908,9 @@ fn default_post_process_providers() -> Vec<PostProcessProvider> {
         api_format: PostProcessApiFormat::OpenAi,
     });
 
-    // PLaMo on the Orange Pi: a translation-only LLM. Handy generates its
-    // PFML3 prompt from the target-language setting instead of a user prompt.
+    // PLaMo on the Orange Pi: a translation-only LLM. Its PFML3 prompt is
+    // written by the user like any other provider's; Handy only supplies the
+    // fixed model name when none is configured.
     providers.push(PostProcessProvider {
         id: PLAMO_PROVIDER_ID.to_string(),
         label: "PLaMo (Orange Pi)".to_string(),
@@ -1156,7 +1139,6 @@ pub fn get_default_settings() -> AppSettings {
         clean_transcript: false,
         remote_transcription_enabled: false,
         remote_transcription_base_url: default_remote_transcription_base_url(),
-        plamo_target_language: default_plamo_target_language(),
         selected_language: "auto".to_string(),
         overlay_position: default_overlay_position(),
         debug_mode: false,
