@@ -23,9 +23,9 @@ use std::time::Duration;
 use reqwest::multipart;
 
 /// How long to wait for the pipeline server before giving up. The server
-/// transcribes (and possibly post-processes) the whole recording, which needs
-/// more headroom than a plain API call.
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// transcribes (and possibly post-processes) the whole recording, each stage
+/// with its own 60 s budget, so the client waits for the sum plus headroom.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// Suggested filename for the uploaded recording. Purely a hint for the
 /// server; the bytes are sent raw.
