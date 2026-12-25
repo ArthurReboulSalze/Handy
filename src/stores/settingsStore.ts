@@ -5,6 +5,7 @@ import type {
   AppSettings as Settings,
   AudioDevice,
   PostProcessApiFormat,
+  PostProcessBinding,
   ChineseScript,
   TranscribeAcceleratorSetting,
   ShortcutActivation,
@@ -138,6 +139,23 @@ const settingUpdaters: {
     commands.updateRecordingRetentionPeriod(value as string),
   translate_to_english: (value) =>
     commands.changeTranslateToEnglishSetting(value as boolean),
+  clean_transcript: (value) =>
+    commands.changeCleanTranscriptSetting(value as boolean),
+  remote_transcription_enabled: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_transcription_enabled",
+      String(value as boolean),
+    ),
+  remote_streaming_enabled: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_streaming_enabled",
+      String(value as boolean),
+    ),
+  remote_transcription_base_url: (value) =>
+    commands.changeOrangePiSetting(
+      "remote_transcription_base_url",
+      value as string,
+    ),
   selected_language: (value) =>
     commands.changeSelectedLanguageSetting(value as string),
   overlay_position: (value) =>
@@ -164,8 +182,40 @@ const settingUpdaters: {
   history_limit: (value) => commands.updateHistoryLimit(value as number),
   post_process_enabled: (value) =>
     commands.changePostProcessEnabledSetting(value as boolean),
-  post_process_selected_prompt_id: (value) =>
-    commands.setPostProcessSelectedPrompt(value as string),
+  post_process_selected_prompt_id: async (value) => {
+    const result = await commands.setPostProcessSelectedPrompt(value as string);
+    if (result.status === "error") {
+      // A rejected selection (unknown prompt id) rolls the dropdown back via
+      // the throw below and the notice says why, instead of silently keeping
+      // the optimistic pick — the editor would show a prompt the backend
+      // would refuse when the dictation ends.
+      notify({ title: result.error });
+      throw new Error(result.error);
+    }
+  },
+  post_process_bindings: async (value) => {
+    const result = await commands.setPostProcessBindings(
+      value as PostProcessBinding[],
+    );
+    if (result.status === "error") {
+      // Rejected rows (unknown prompt, conflicting combination) roll the list
+      // back via the throw below; the notice tells the user why.
+      notify({ title: result.error });
+      throw new Error(result.error);
+    }
+    // Adopt the backend's effective rows at once: ids it assigned and tags it
+    // clamped are the source of truth (the shortcut list is re-registered
+    // there), and adopting them synchronously closes the window where an
+    // in-flight settings refresh from an earlier edit could resurrect a row
+    // this update just removed.
+    const { settings: current } = useSettingsStore.getState();
+    if (current) {
+      useSettingsStore.setState({
+        settings: { ...current, post_process_bindings: result.data },
+      });
+    }
+    await useSettingsStore.getState().refreshSettings();
+  },
   mute_while_recording: (value) =>
     commands.changeMuteWhileRecordingSetting(value as boolean),
   append_trailing_space: (value) =>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { RefreshCcw } from "lucide-react";
+import { Plus, RefreshCcw } from "lucide-react";
 import { commands, type PostProcessApiFormat } from "@/bindings";
 
 import { Alert } from "../../ui/Alert";
@@ -19,8 +19,10 @@ import { BaseUrlField } from "../PostProcessingSettingsApi/BaseUrlField";
 import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
 import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePostProcessProviderState";
-import { ShortcutInput } from "../ShortcutInput";
 import { useSettings } from "../../../hooks/useSettings";
+import { notify } from "@/stores/noticeStore";
+import { PostProcessBindingsSettings } from "./PostProcessBindingsSettings";
+import { MoaWeeAddressField } from "@/components/moawee/MoaWeeAddressField";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
@@ -34,6 +36,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         descriptionMode="tooltip"
         layout="horizontal"
         grouped={true}
+        grow={true}
       >
         <div className="flex items-center gap-2">
           <ProviderSelect
@@ -41,6 +44,16 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             value={state.selectedProviderId}
             onChange={state.handleProviderSelect}
           />
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={state.handleAddCustomProvider}
+            disabled={state.isAddingProvider}
+            className="shrink-0"
+          >
+            <Plus size={14} className="inline-block mr-1 -mt-0.5" />
+            {t("settings.postProcessing.api.customProviders.add")}
+          </Button>
         </div>
       </SettingContainer>
 
@@ -54,6 +67,44 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         <>
           {state.isCustomProvider && (
             <SettingContainer
+              title={t("settings.postProcessing.api.customProviders.name")}
+              description={t(
+                "settings.postProcessing.api.customProviders.nameDescription",
+              )}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+              grow={true}
+            >
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
+                <Input
+                  key={state.selectedProviderId}
+                  variant="compact"
+                  defaultValue={state.providerLabel}
+                  placeholder={t(
+                    "settings.postProcessing.api.customProviders.namePlaceholder",
+                  )}
+                  onBlur={(e) => state.handleLabelChange(e.target.value)}
+                  disabled={state.isLabelUpdating}
+                  className="flex-1 min-w-0"
+                />
+                {state.isCustomProviderInstance && (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={state.handleDeleteCustomProvider}
+                    disabled={state.isDeletingProvider}
+                    className="shrink-0"
+                  >
+                    {t("common.delete")}
+                  </Button>
+                )}
+              </div>
+            </SettingContainer>
+          )}
+
+          {state.isCustomProvider && (
+            <SettingContainer
               title={t("settings.postProcessing.api.apiFormat.title")}
               description={t(
                 "settings.postProcessing.api.apiFormat.description",
@@ -61,6 +112,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               descriptionMode="tooltip"
               layout="horizontal"
               grouped={true}
+              grow={true}
             >
               <Dropdown
                 options={[
@@ -82,19 +134,21 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                   state.handleApiFormatChange(value as PostProcessApiFormat)
                 }
                 disabled={state.isApiFormatUpdating}
+                className="w-full max-w-[380px]"
               />
             </SettingContainer>
           )}
 
-          {state.selectedProvider?.id === "custom" && (
+          {state.isCustomProvider && (
             <SettingContainer
               title={t("settings.postProcessing.api.baseUrl.title")}
               description={t("settings.postProcessing.api.baseUrl.description")}
               descriptionMode="tooltip"
               layout="horizontal"
               grouped={true}
+              grow={true}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
                 <BaseUrlField
                   value={state.baseUrl}
                   onBlur={state.handleBaseUrlChange}
@@ -106,31 +160,50 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                       : t("settings.postProcessing.api.baseUrl.placeholder")
                   }
                   disabled={state.isBaseUrlUpdating}
-                  className="min-w-[380px]"
+                  className="min-w-0"
                 />
               </div>
             </SettingContainer>
           )}
 
-          <SettingContainer
-            title={t("settings.postProcessing.api.apiKey.title")}
-            description={t("settings.postProcessing.api.apiKey.description")}
-            descriptionMode="tooltip"
-            layout="horizontal"
-            grouped={true}
-          >
-            <div className="flex items-center gap-2">
-              <ApiKeyField
-                value={state.apiKey}
-                onBlur={state.handleApiKeyChange}
-                placeholder={t(
-                  "settings.postProcessing.api.apiKey.placeholder",
-                )}
-                disabled={state.isApiKeyUpdating}
-                className="min-w-[320px]"
-              />
-            </div>
-          </SettingContainer>
+          {/* MoaWee has no key. Its address is the one of the Models page:
+              it may serve post-processing alone, beside a local model. */}
+          {state.isMoaWeeProvider && (
+            <SettingContainer
+              title={t("settings.moawee.server")}
+              description={t("settings.moawee.serverDescription")}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+              grow={true}
+            >
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
+                <MoaWeeAddressField className="flex-1" />
+              </div>
+            </SettingContainer>
+          )}
+          {!state.isMoaWeeProvider && (
+            <SettingContainer
+              title={t("settings.postProcessing.api.apiKey.title")}
+              description={t("settings.postProcessing.api.apiKey.description")}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+              grow={true}
+            >
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
+                <ApiKeyField
+                  value={state.apiKey}
+                  onBlur={state.handleApiKeyChange}
+                  placeholder={t(
+                    "settings.postProcessing.api.apiKey.placeholder",
+                  )}
+                  disabled={state.isApiKeyUpdating}
+                  className="flex-1 min-w-0"
+                />
+              </div>
+            </SettingContainer>
+          )}
         </>
       )}
 
@@ -162,7 +235,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               onSelect={state.handleModelSelect}
               onCreate={state.handleModelCreate}
               onBlur={() => {}}
-              className="flex-1 min-w-[380px]"
+              className="flex-1 min-w-0"
             />
             <ResetButton
               onClick={state.handleRefreshModels}
@@ -175,6 +248,11 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               />
             </ResetButton>
           </div>
+          {state.isMoaWeeProvider && (
+            <p className="mt-2 text-xs text-ink-3">
+              {t("settings.moawee.postProcessHint")}
+            </p>
+          )}
         </SettingContainer>
       )}
     </>
@@ -229,9 +307,14 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
         await refreshSettings();
         updateSetting("post_process_selected_prompt_id", result.data.id);
         setIsCreating(false);
+      } else {
+        // Surface the backend's refusal instead of leaving the create panel
+        // open with no explanation.
+        notify({ title: result.error });
       }
     } catch (error) {
       console.error("Failed to create prompt:", error);
+      notify({ title: String(error) });
     }
   };
 
@@ -239,14 +322,21 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (!selectedPromptId || !draftName.trim() || !draftText.trim()) return;
 
     try {
-      await commands.updatePostProcessPrompt(
+      const result = await commands.updatePostProcessPrompt(
         selectedPromptId,
         draftName.trim(),
         draftText.trim(),
       );
+      if (result.status === "error") {
+        // The drafts below still hold the edits; the notice explains why
+        // nothing was saved.
+        notify({ title: result.error });
+        return;
+      }
       await refreshSettings();
     } catch (error) {
       console.error("Failed to update prompt:", error);
+      notify({ title: String(error) });
     }
   };
 
@@ -254,11 +344,16 @@ const PostProcessingSettingsPromptsComponent: React.FC = () => {
     if (!promptId) return;
 
     try {
-      await commands.deletePostProcessPrompt(promptId);
+      const result = await commands.deletePostProcessPrompt(promptId);
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
       await refreshSettings();
       setIsCreating(false);
     } catch (error) {
       console.error("Failed to delete prompt:", error);
+      notify({ title: String(error) });
     }
   };
 
@@ -468,15 +563,7 @@ export const PostProcessingSettings: React.FC = () => {
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
-        <ShortcutInput
-          shortcutId="transcribe_with_post_process"
-          descriptionMode="tooltip"
-          grouped={true}
-        />
-      </SettingsGroup>
-
-      <SettingsGroup title={t("settings.postProcessing.api.title")}>
-        <PostProcessingSettingsApi />
+        <PostProcessBindingsSettings />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.postProcessing.prompts.title")}>

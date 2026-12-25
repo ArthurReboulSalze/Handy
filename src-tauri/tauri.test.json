@@ -1,0 +1,10 @@
+{
+  "productName": "Handy Test",
+  "identifier": "com.pais.handy.test",
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "windows": {
+      "signCommand": null
+    }
+  }
+}

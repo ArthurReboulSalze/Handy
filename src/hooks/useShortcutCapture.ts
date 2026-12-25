@@ -23,7 +23,9 @@ interface HandyKeysEvent {
 /**
  * Records a new binding via handy-keys events, or this window's key events
  * with all bindings suspended. `inert` records without saving;
- * `escapeCancels` makes Escape exit instead of recording.
+ * `escapeCancels` makes Escape exit instead of recording; `onCommit` turns
+ * the hook into a capture-only recorder — the recorded combination is handed
+ * to the callback instead of being saved to the fixed bindings map.
  */
 export const useShortcutCapture = (
   bindingId: string,
@@ -32,7 +34,13 @@ export const useShortcutCapture = (
     onDone,
     inert = false,
     escapeCancels = false,
-  }: { onDone?: () => void; inert?: boolean; escapeCancels?: boolean } = {},
+    onCommit,
+  }: {
+    onDone?: () => void;
+    inert?: boolean;
+    escapeCancels?: boolean;
+    onCommit?: (binding: string) => void | Promise<void>;
+  } = {},
 ) => {
   const { t } = useTranslation();
   const { getSetting, updateBinding } = useSettings();
@@ -42,6 +50,11 @@ export const useShortcutCapture = (
   const [partial, setPartial] = useState("");
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  // Same treatment as onDone: callers pass inline closures, and a changing
+  // identity would recreate `commit` mid-capture — re-subscribing the key
+  // listeners and wiping their in-flight pressed/released state.
+  const onCommitRef = useRef(onCommit);
+  onCommitRef.current = onCommit;
 
   // What the capture holds in the backend, released on end or unmount.
   const held = useRef<"handyKeys" | "bindings" | null>(null);
@@ -70,17 +83,34 @@ export const useShortcutCapture = (
   const commit = useCallback(
     async (binding: string) => {
       try {
-        if (!inert) await updateBinding(bindingId, binding);
+        if (onCommitRef.current) {
+          // Capture-only mode: feedback for a rejected combination is the
+          // caller's responsibility (it owns the row's error display).
+          await onCommitRef.current(binding);
+        } else if (!inert) {
+          await updateBinding(bindingId, binding);
+        } else {
+          console.error("Failed to change binding: no save target");
+          notify({
+            title: t("settings.general.shortcut.errors.set", {
+              error: "inert capture has no save target",
+            }),
+          });
+        }
       } catch (error) {
         console.error("Failed to change binding:", error);
-        notify({
-          title: t("settings.general.shortcut.errors.set", {
-            error: String(error),
-          }),
-        });
+        if (!onCommitRef.current) {
+          notify({
+            title: t("settings.general.shortcut.errors.set", {
+              error: String(error),
+            }),
+          });
+        }
       }
       await finish();
     },
+    // `onCommit` is intentionally read through its ref: keeping it out of the
+    // deps keeps `commit` — and the key listeners below — stable per capture.
     [bindingId, finish, inert, t, updateBinding],
   );
 

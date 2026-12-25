@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} Ayarları"
+      "title": "{{model}} Ayarları",
+      "cleanTranscript": {
+        "label": "Temiz Transkript",
+        "description": "Transkripsiyon sırasında dolgu sözcüklerini, tekrarlanan sözcükleri ve yarım kalan başlangıçları kaldırır."
+      }
     },
     "general": {
       "title": "Genel",
@@ -395,6 +399,7 @@
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",
       "sections": {
+        "server": "Sunucunuzda",
         "yours": "Bu bilgisayarda",
         "fits": "Dilleriniz için",
         "untested": "Test edilmemiş"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Yeniden Tara",
         "tooltip": "Handy dışında modeller klasörüne veya Hugging Face önbelleğine eklenen modelleri yeniden tara"
-      }
+      },
+      "transcriptionTitle": "Transkripsiyon modeli",
+      "postProcessingTitle": "Son işleme modeli"
     },
     "languages": {
       "title": "Diller"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Kısayol Tuşu"
       },
+      "bindings": {
+        "title": "Son işleme kısayolları",
+        "description": "Tuş kombinasyonlarını istemlere bağlayın. Her satırın 3 harfli etiketi dikte sırasında kayıt katmanının üzerinde görünür — devam eden kayda o istemi uygulamak için tıklayın.",
+        "add": "Kısayol ekle",
+        "record": "Kısayol kaydet",
+        "unassigned": "Atanmamış",
+        "tag": "3 harfli etiket",
+        "show": "Bu etiketi kayıt katmanının üzerinde göster",
+        "hide": "Bu etiketi kayıt katmanının üzerinde gizle",
+        "remove": "Bu kısayolu kaldır (istem korunur)",
+        "clear": "Tuş kombinasyonunu temizle",
+        "empty": "Henüz kısayol yok. Dikte sırasında istem uygulamak için bir tane ekleyin."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Sağlayıcı",
           "description": "OpenAI veya Anthropic uyumlu bir sağlayıcı seçin."
+        },
+        "customProviders": {
+          "add": "Ekle",
+          "name": "Sağlayıcı adı",
+          "nameDescription": "Sağlayıcı listesinde gösterilir.",
+          "namePlaceholder": "Sağlayıcı adı"
         },
         "apiFormat": {
           "title": "API Biçimi",
@@ -900,6 +926,16 @@
           "details": "Handy'nin yerel konuşmadan metne dönüştürme özelliği transcribe.cpp ve ggml üzerine kuruludur. Georgi Gerganov'a ve katkıda bulunanlara harika çalışmaları için teşekkür ederiz."
         }
       }
+    },
+    "moawee": {
+      "server": "Sunucu",
+      "serverDescription": "MoaWee sunucunuzun adresi, Modeller sayfasındakiyle aynı. Dikte bu bilgisayarda kalsa bile MoaWee son işlemeyi yapabilir.",
+      "postProcessHint": "MoaWee belleği yönetir: sunucunun belleğine göre (Orange Pi'de 4 GB) modelleri gerektiğinde yükler ve boşaltır; bazı seçenekler kullanılamaz. PLaMo yalnızca çeviri yapar; daha büyük modeller metni yeniden de ifade edebilir.",
+      "description": "Bu bilgisayar yerine uzak bir MoaWee sunucusunda transkripsiyon yapın.",
+      "streaming": {
+        "title": "Gerçek Zamanlı Akış",
+        "description": "Siz konuşurken sesi kısa parçalar hâlinde sunucuya gönderir, böylece transkripsiyon siz bitirmeden başlar. Kapalıyken kaydın tamamı sonda gönderilir."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
-    "transcriptionFailedTitle": "Transkripsiyon başarısız oldu"
+    "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
+    "serverOutOfMemoryTitle": "Sunucu Belleği Dolu",
+    "serverOutOfMemory": "MoaWee sunucusunda bu modeli yüklemek için yeterli bellek yok. Daha küçük bir model seçin.",
+    "postProcessOutOfMemory": "MoaWee sunucusunda bu model için yeterli bellek olmadığından döküm olduğu gibi yapıştırıldı. Daha küçük bir model seçin."
   },
   "notices": {
     "errorOne": "{{n}} hata",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
     "processing": "İşleniyor...",
-    "loadingModel": "Model yükleniyor..."
+    "loadingModel": "Model yükleniyor...",
+    "scrollTagsLeft": "Etiketleri sola kaydır",
+    "scrollTagsRight": "Etiketleri sağa kaydır"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

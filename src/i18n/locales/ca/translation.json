@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Configuració de {{model}}"
+      "title": "Configuració de {{model}}",
+      "cleanTranscript": {
+        "label": "Transcripció neta",
+        "description": "Elimina les falques, les paraules repetides i els començaments en fals durant la transcripció."
+      }
     },
     "general": {
       "title": "General",
@@ -395,6 +399,7 @@
       "title": "Models",
       "changeLanguages": "Canvia les llengües",
       "sections": {
+        "server": "Al vostre servidor",
         "yours": "En aquest ordinador",
         "fits": "Per a les vostres llengües",
         "untested": "Sense provar"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Torna a cercar",
         "tooltip": "Torna a cercar models afegits a la carpeta de models o a la memòria cau de Hugging Face des de fora del Handy"
-      }
+      },
+      "transcriptionTitle": "Model per a la transcripció",
+      "postProcessingTitle": "Model per al postprocessament"
     },
     "languages": {
       "title": "Llengües"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Drecera de teclat"
       },
+      "bindings": {
+        "title": "Dreceres de postprocessament",
+        "description": "Vincula combinacions de tecles a prompts. L'etiqueta de 3 lletres de cada fila apareix sobre la superposició d'enregistrament mentre dictes; feu-hi clic per aplicar aquell prompt a l'enregistrament en curs.",
+        "add": "Afegeix una drecera",
+        "record": "Enregistra una drecera",
+        "unassigned": "Sense assignar",
+        "tag": "Etiqueta de 3 lletres",
+        "show": "Mostra aquesta etiqueta sobre la superposició d'enregistrament",
+        "hide": "Amaga aquesta etiqueta sobre la superposició d'enregistrament",
+        "remove": "Treu aquesta drecera (el prompt es conserva)",
+        "clear": "Esborra la combinació de tecles",
+        "empty": "Encara no hi ha dreceres. Afegiu-ne una per aplicar un prompt en dictar."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Proveïdor",
           "description": "Seleccioneu un proveïdor compatible amb OpenAI o Anthropic."
+        },
+        "customProviders": {
+          "add": "Afegeix",
+          "name": "Nom del proveïdor",
+          "nameDescription": "Es mostra a la llista de proveïdors.",
+          "namePlaceholder": "Nom del proveïdor"
         },
         "apiFormat": {
           "title": "Format de l'API",
@@ -900,6 +926,16 @@
           "details": "La transcripció local de veu a text del Handy es basa en el transcribe.cpp i el ggml. Gràcies a la gran feina de Georgi Gerganov i dels col·laboradors."
         }
       }
+    },
+    "moawee": {
+      "server": "Servidor",
+      "serverDescription": "L'adreça del teu servidor MoaWee, la mateixa que a la pàgina Models. MoaWee pot fer el postprocessament fins i tot quan el dictat es fa en aquest ordinador.",
+      "postProcessHint": "MoaWee gestiona la memòria: segons la del servidor (4 GB en una Orange Pi), carrega i descarrega models quan cal i algunes opcions no estan disponibles. PLaMo només tradueix; els models més grans també poden reformular.",
+      "description": "Transcripció en un servidor MoaWee remot en lloc d'aquest ordinador.",
+      "streaming": {
+        "title": "Transmissió en temps real",
+        "description": "Envia l'àudio al servidor en fragments curts mentre parles, perquè la transcripció comenci abans que acabis. Desactivat, s'envia tota la gravació al final."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
-    "transcriptionFailedTitle": "La transcripció ha fallat"
+    "transcriptionFailedTitle": "La transcripció ha fallat",
+    "serverOutOfMemoryTitle": "Memòria del servidor plena",
+    "serverOutOfMemory": "El servidor MoaWee no té prou memòria per carregar aquest model. Tria un model més petit.",
+    "postProcessOutOfMemory": "El servidor MoaWee no té prou memòria per a aquest model, així que la transcripció s'ha enganxat tal com era. Tria un model més petit."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "S'està transcrivint...",
     "processing": "S'està processant...",
-    "loadingModel": "S'està carregant el model..."
+    "loadingModel": "S'està carregant el model...",
+    "scrollTagsLeft": "Desplaça les etiquetes a l'esquerra",
+    "scrollTagsRight": "Desplaça les etiquetes a la dreta"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

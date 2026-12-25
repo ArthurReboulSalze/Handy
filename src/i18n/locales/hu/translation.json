@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} beállításai"
+      "title": "{{model}} beállításai",
+      "cleanTranscript": {
+        "label": "Letisztított átirat",
+        "description": "Átírás közben eltávolítja a töltelékszavakat, a szóismétléseket és az elakadó mondatkezdéseket."
+      }
     },
     "general": {
       "title": "Általános",
@@ -395,6 +399,7 @@
       "title": "Modellek",
       "changeLanguages": "Nyelvek módosítása",
       "sections": {
+        "server": "A saját szerveren",
         "yours": "Ezen a számítógépen",
         "fits": "A nyelveidhez",
         "untested": "Nem tesztelt"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Újrakeresés",
         "tooltip": "A modellek mappájába vagy a Hugging Face gyorsítótárába a Handyn kívül hozzáadott modellek keresése"
-      }
+      },
+      "transcriptionTitle": "Átírási modell",
+      "postProcessingTitle": "Utófeldolgozási modell"
     },
     "languages": {
       "title": "Nyelvek"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Billentyűparancs"
       },
+      "bindings": {
+        "title": "Utófeldolgozó gyorsbillentyűk",
+        "description": "Rendeljen billentyűkombinációkat promptokhoz. Minden sor hárombetűs címkéje a felvételi rétegen jelenik meg diktálás közben — kattintson rá, hogy a prompt a folyamatban lévő felvételre kerüljön.",
+        "add": "Gyorsbillentyű hozzáadása",
+        "record": "Gyorsbillentyű felvétele",
+        "unassigned": "Nincs hozzárendelve",
+        "tag": "Hárombetűs címke",
+        "show": "Címke megjelenítése a felvételi rétegen",
+        "hide": "Címke elrejtése a felvételi rétegen",
+        "remove": "Gyorsbillentyű eltávolítása (a prompt megmarad)",
+        "clear": "Billentyűkombináció törlése",
+        "empty": "Még nincs gyorsbillentyű. Adjon hozzá egyet, hogy promptot alkalmazzon diktálás közben."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Szolgáltató",
           "description": "Válassz OpenAI-kompatibilis vagy Anthropic-kompatibilis szolgáltatót."
+        },
+        "customProviders": {
+          "add": "Hozzáadás",
+          "name": "Szolgáltató neve",
+          "nameDescription": "A szolgáltatók listájában jelenik meg.",
+          "namePlaceholder": "Szolgáltató neve"
         },
         "apiFormat": {
           "title": "API-formátum",
@@ -900,6 +926,16 @@
           "details": "A Handy helyi beszédfelismerése a transcribe.cpp-re és a ggml-re épül. Köszönet Georgi Gerganov és a közreműködők csodálatos munkájáért."
         }
       }
+    },
+    "moawee": {
+      "server": "Kiszolgáló",
+      "serverDescription": "A MoaWee-kiszolgálód címe, ugyanaz, mint a Modellek oldalon. A MoaWee akkor is elvégezheti az utófeldolgozást, ha a diktálás ezen a számítógépen marad.",
+      "postProcessHint": "A MoaWee kezeli a memóriát: a szerver memóriájától függően (egy Orange Pi-n 4 GB) szükség szerint tölti be és ki a modelleket, és egyes lehetőségek nem érhetők el. A PLaMo csak fordít; a nagyobb modellek át is tudnak fogalmazni.",
+      "description": "Átitatás távoli MoaWee-kiszolgálón ezen számítógép helyett.",
+      "streaming": {
+        "title": "Valós idejű streamelés",
+        "description": "Beszéd közben rövid részletekben küldi a hangot a kiszolgálónak, így az átírás már a befejezés előtt elindul. Kikapcsolva a teljes felvétel a végén kerül elküldésre."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett mentve.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
-    "transcriptionFailedTitle": "Az átírás sikertelen"
+    "transcriptionFailedTitle": "Az átírás sikertelen",
+    "serverOutOfMemoryTitle": "Megtelt a szerver memóriája",
+    "serverOutOfMemory": "A MoaWee szervernek nincs elég memóriája ennek a modellnek a betöltéséhez. Válasszon kisebb modellt.",
+    "postProcessOutOfMemory": "A MoaWee szervernek nincs elég memóriája ehhez a modellhez, ezért az átirat változatlanul lett beillesztve. Válasszon kisebb modellt."
   },
   "notices": {
     "errorOne": "{{n}} hiba",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Átírás...",
     "processing": "Feldolgozás...",
-    "loadingModel": "Modell betöltése..."
+    "loadingModel": "Modell betöltése...",
+    "scrollTagsLeft": "Címkék görgetése balra",
+    "scrollTagsRight": "Címkék görgetése jobbra"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 billentyűparancsot blokkolhat",

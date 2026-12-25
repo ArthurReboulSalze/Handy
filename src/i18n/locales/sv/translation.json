@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}}-inställningar"
+      "title": "{{model}}-inställningar",
+      "cleanTranscript": {
+        "label": "Rensad transkribering",
+        "description": "Tar bort utfyllnadsord, upprepade ord och felstarter under transkriberingen."
+      }
     },
     "general": {
       "title": "Allmänt",
@@ -395,6 +399,7 @@
       "title": "Modeller",
       "changeLanguages": "Ändra språk",
       "sections": {
+        "server": "På din server",
         "yours": "På den här datorn",
         "fits": "För dina språk",
         "untested": "Ej testade"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Skanna om",
         "tooltip": "Skanna om efter modeller som lagts till i modellmappen eller Hugging Face-cachen utanför Handy"
-      }
+      },
+      "transcriptionTitle": "Modell för transkribering",
+      "postProcessingTitle": "Modell för efterbearbetning"
     },
     "languages": {
       "title": "Språk"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Snabbkommando"
       },
+      "bindings": {
+        "title": "Genvägar för efterbehandling",
+        "description": "Koppla tangentkombinationer till prompter. Varje rads trebokstavstagg visas över inspelningsöverlagret medan du dikterar — klicka för att tillämpa den prompten på den pågående inspelningen.",
+        "add": "Lägg till en genväg",
+        "record": "Spela in en genväg",
+        "unassigned": "Otilldelad",
+        "tag": "Trebokstavstagg",
+        "show": "Visa denna tagg över inspelningsöverlagret",
+        "hide": "Dölj denna tagg över inspelningsöverlagret",
+        "remove": "Ta bort denna genväg (prompten behålls)",
+        "clear": "Radera tangentkombinationen",
+        "empty": "Ingen genväg ännu. Lägg till en för att tillämpa en prompt när du dikterar."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Leverantör",
           "description": "Välj en OpenAI- eller Anthropic-kompatibel leverantör."
+        },
+        "customProviders": {
+          "add": "Lägg till",
+          "name": "Leverantörsnamn",
+          "nameDescription": "Visas i leverantörslistan.",
+          "namePlaceholder": "Leverantörsnamn"
         },
         "apiFormat": {
           "title": "API-format",
@@ -900,6 +926,16 @@
           "details": "Handy använder ggml för snabb, lokal tal-till-text-behandling. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Adressen till din MoaWee-server, samma som på sidan Modeller. MoaWee kan efterbearbeta även när dikteringen stannar på den här datorn.",
+      "postProcessHint": "MoaWee hanterar minnet: beroende på serverns minne (4 GB på en Orange Pi) läser den in och frigör modeller vid behov, och vissa alternativ är inte tillgängliga. PLaMo översätter bara; större modeller kan även omformulera.",
+      "description": "Transkribera på en extern MoaWee-server i stället för på den här datorn.",
+      "streaming": {
+        "title": "Strömning i realtid",
+        "description": "Skickar ljudet till servern i korta delar medan du talar, så att transkriberingen börjar innan du är klar. Avstängt skickas hela inspelningen i slutet."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
-    "transcriptionFailedTitle": "Transkriptionen misslyckades"
+    "transcriptionFailedTitle": "Transkriptionen misslyckades",
+    "serverOutOfMemoryTitle": "Serverns minne är fullt",
+    "serverOutOfMemory": "MoaWee-servern har inte tillräckligt med minne för att läsa in modellen. Välj en mindre modell.",
+    "postProcessOutOfMemory": "MoaWee-servern har inte tillräckligt med minne för modellen, så transkriptionen klistrades in oförändrad. Välj en mindre modell."
   },
   "notices": {
     "errorOne": "{{n}} fel",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transkriberar...",
     "processing": "Bearbetar...",
-    "loadingModel": "Laddar modell..."
+    "loadingModel": "Laddar modell...",
+    "scrollTagsLeft": "Bläddra taggar åt vänster",
+    "scrollTagsRight": "Bläddra taggar åt höger"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

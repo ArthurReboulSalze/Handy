@@ -46,6 +46,8 @@ interface ModelTableRowProps {
   onDisk?: boolean;
   /** View-transition names for onboarding's animations. */
   vt?: VtName;
+  /** Shown in place of the role tag (MoaWee's "Server"). */
+  tag?: React.ReactNode;
 }
 
 /** One model row, shared by onboarding and the Models page. */
@@ -63,6 +65,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   inert = false,
   onDisk = false,
   vt,
+  tag,
 }) => {
   const { t } = useTranslation();
   const { grading, actions, highlighted } = useModelTable();
@@ -170,7 +173,8 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
             {entry.name}
           </b>
           {/* The delete question needs the room. */}
-          {role && !tail && (
+          {tag && !tail && <Tag>{tag}</Tag>}
+          {role && !tag && !tail && (
             <Tag {...vt?.("r")}>{t(`modelTable.roles.${ROLE_KEYS[role]}`)}</Tag>
           )}
           {entry.kind === "custom" && <Tag>{t("modelSelector.custom")}</Tag>}

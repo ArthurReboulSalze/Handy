@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Impostazioni di {{model}}"
+      "title": "Impostazioni di {{model}}",
+      "cleanTranscript": {
+        "label": "Trascrizione pulita",
+        "description": "Rimuove le parole riempitive, le ripetizioni e le false partenze durante la trascrizione."
+      }
     },
     "general": {
       "title": "Generale",
@@ -395,6 +399,7 @@
       "title": "Modelli",
       "changeLanguages": "Cambia lingue",
       "sections": {
+        "server": "Sul tuo server",
         "yours": "Su questo computer",
         "fits": "Per le tue lingue",
         "untested": "Non testati"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Riscansiona",
         "tooltip": "Riscansiona per trovare modelli aggiunti alla cartella dei modelli o alla cache di Hugging Face al di fuori di Handy"
-      }
+      },
+      "transcriptionTitle": "Modello per la trascrizione",
+      "postProcessingTitle": "Modello per la post-elaborazione"
     },
     "languages": {
       "title": "Lingue"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Tasto di scelta rapida"
       },
+      "bindings": {
+        "title": "Scorciatoie di post-elaborazione",
+        "description": "Collega combinazioni di tasti ai prompt. L'etichetta di 3 lettere di ogni riga appare sopra la sovrimpressione di registrazione durante il dettato: cliccala per applicare quel prompt alla registrazione in corso.",
+        "add": "Aggiungi una scorciatoia",
+        "record": "Registra una scorciatoia",
+        "unassigned": "Non assegnato",
+        "tag": "Etichetta di 3 lettere",
+        "show": "Mostra questa etichetta sopra la sovrimpressione di registrazione",
+        "hide": "Nascondi questa etichetta sopra la sovrimpressione di registrazione",
+        "remove": "Rimuovi questa scorciatoia (il prompt viene conservato)",
+        "clear": "Cancella la combinazione di tasti",
+        "empty": "Nessuna scorciatoia. Aggiungine una per applicare un prompt durante il dettato."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Seleziona un provider compatibile con OpenAI o Anthropic."
+        },
+        "customProviders": {
+          "add": "Aggiungi",
+          "name": "Nome del provider",
+          "nameDescription": "Mostrato nell'elenco dei provider.",
+          "namePlaceholder": "Nome del provider"
         },
         "apiFormat": {
           "title": "Formato API",
@@ -900,6 +926,16 @@
           "details": "Handy usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "L'indirizzo del tuo server MoaWee, lo stesso della pagina Modelli. MoaWee può fare la post-elaborazione anche quando la dettatura resta su questo computer.",
+      "postProcessHint": "MoaWee gestisce la memoria: in base a quella del server (4 GB su un Orange Pi) carica e scarica i modelli quando serve, e alcune opzioni non sono disponibili. PLaMo traduce soltanto; i modelli più grandi sanno anche riformulare.",
+      "description": "Trascrivi su un server MoaWee remoto invece che su questo computer.",
+      "streaming": {
+        "title": "Streaming in tempo reale",
+        "description": "Invia l'audio al server in brevi segmenti mentre parli, così la trascrizione inizia prima che tu finisca. Disattivato, l'intera registrazione viene inviata alla fine."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
-    "transcriptionFailedTitle": "Trascrizione non riuscita"
+    "transcriptionFailedTitle": "Trascrizione non riuscita",
+    "serverOutOfMemoryTitle": "Memoria del server piena",
+    "serverOutOfMemory": "Il server MoaWee non ha abbastanza memoria per caricare questo modello. Scegli un modello più piccolo.",
+    "postProcessOutOfMemory": "Il server MoaWee non ha abbastanza memoria per questo modello, quindi la trascrizione è stata incollata così com'era. Scegli un modello più piccolo."
   },
   "notices": {
     "errorOne": "{{n}} errore",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Trascrizione...",
     "processing": "Elaborazione...",
-    "loadingModel": "Caricamento del modello..."
+    "loadingModel": "Caricamento del modello...",
+    "scrollTagsLeft": "Scorri le etichette a sinistra",
+    "scrollTagsRight": "Scorri le etichette a destra"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

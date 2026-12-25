@@ -19,15 +19,18 @@ use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::managers::audio::AudioRecordingManager;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID;
 use crate::settings::{
     self, get_settings, AutoSubmitKey, ChineseScript, ClipboardHandling, KeyboardImplementation,
     LLMPrompt, LanguageDetectionMode, OverlayPosition, OverlayStyle, PasteMethod,
-    ShortcutActivation, ShortcutBinding, SoundTheme, Theme, TypingTool, VadBackend,
-    APPLE_INTELLIGENCE_PROVIDER_ID,
+    PostProcessBinding, ShortcutActivation, ShortcutBinding, SoundTheme, Theme, TypingTool,
+    VadBackend, APPLE_INTELLIGENCE_PROVIDER_ID,
 };
 use crate::tray;
+use std::sync::Arc;
+use tauri_specta::Event;
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
@@ -36,9 +39,10 @@ pub fn init_shortcuts(app: &AppHandle) {
     let user_settings = settings::load_or_create_app_settings(app);
 
     // Check which implementation to use
-    match user_settings.keyboard_implementation {
+    let effective_implementation = match user_settings.keyboard_implementation {
         KeyboardImplementation::Tauri => {
             tauri_impl::init_shortcuts(app);
+            user_settings.keyboard_implementation
         }
         KeyboardImplementation::HandyKeys => {
             if let Err(e) = handy_keys::init_shortcuts(app) {
@@ -52,12 +56,20 @@ pub fn init_shortcuts(app: &AppHandle) {
                 settings::write_settings(app, settings);
 
                 tauri_impl::init_shortcuts(app);
+                KeyboardImplementation::Tauri
+            } else {
+                user_settings.keyboard_implementation
             }
         }
         KeyboardImplementation::None => {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
+            user_settings.keyboard_implementation
         }
-    }
+    };
+
+    // Post-processing binding rows are not part of the default bindings map;
+    // register them on top of it for whichever implementation won.
+    register_post_process_rows(app, effective_implementation);
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
@@ -287,7 +299,7 @@ pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, Stri
 /// Unregister every binding while the user is recording a new shortcut in
 /// the UI, so no existing shortcut can fire — or swallow the keystrokes —
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
-/// by the recording lifecycle.
+/// by the recording lifecycle. Post-processing rows are unregistered too.
 pub fn suspend_all_shortcuts(app: &AppHandle) {
     for (id, binding) in settings::get_bindings(app) {
         if id == "cancel" {
@@ -300,6 +312,7 @@ pub fn suspend_all_shortcuts(app: &AppHandle) {
             );
         }
     }
+    unregister_post_process_rows(app, get_settings(app).keyboard_implementation);
 }
 
 /// Re-register every binding from settings after shortcut recording ends.
@@ -311,13 +324,13 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
         if id == "cancel" {
             continue;
         }
-        if id == "transcribe_with_post_process" && !settings.post_process_enabled {
-            continue;
-        }
         if let Err(e) = register_shortcut(app, binding.clone()) {
             debug!("resume_all_shortcuts: could not register '{}': {}", id, e);
         }
     }
+    // Post-processing rows live outside the bindings map; the helper honors
+    // post_process_enabled itself.
+    register_post_process_rows(app, settings.keyboard_implementation);
 }
 
 /// Temporarily unregister all bindings while the user is recording a
@@ -489,6 +502,9 @@ fn unregister_all_shortcuts(app: &AppHandle, implementation: KeyboardImplementat
             );
         }
     }
+
+    // Post-processing rows live outside the bindings map.
+    unregister_post_process_rows(app, implementation);
 }
 
 /// Register all shortcuts for a specific implementation, validating and resetting invalid ones
@@ -503,11 +519,6 @@ fn register_all_shortcuts_for_implementation(
     for (id, default_binding) in &default_bindings {
         // Skip cancel shortcut as it's dynamically registered
         if id == "cancel" {
-            continue;
-        }
-
-        // Skip post-processing shortcut when the feature is disabled
-        if id == "transcribe_with_post_process" && !current_settings.post_process_enabled {
             continue;
         }
 
@@ -548,6 +559,12 @@ fn register_all_shortcuts_for_implementation(
             );
         }
     }
+
+    // Post-processing rows are not part of the default bindings; register
+    // them as-is for the target implementation (no per-row reset: a combo the
+    // implementation rejects simply stays unregistered until the user edits
+    // the row again).
+    register_post_process_rows(app, implementation);
 
     // Save settings if any bindings were reset
     if !reset_bindings.is_empty() {
@@ -693,6 +710,15 @@ pub fn apply_window_theme(app: &AppHandle, theme: Theme) {
 pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.translate_to_english = enabled;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_clean_transcript_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.clean_transcript = enabled;
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1112,17 +1138,11 @@ pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Res
     settings.post_process_enabled = enabled;
     settings::write_settings(&app, settings.clone());
 
-    // Register or unregister the post-processing shortcut
-    if let Some(binding) = settings
-        .bindings
-        .get("transcribe_with_post_process")
-        .cloned()
-    {
-        if enabled {
-            let _ = register_shortcut(&app, binding);
-        } else {
-            let _ = unregister_shortcut(&app, binding);
-        }
+    // Register or unregister the post-processing binding rows
+    if enabled {
+        register_post_process_rows(&app, settings.keyboard_implementation);
+    } else {
+        unregister_post_process_rows(&app, settings.keyboard_implementation);
     }
 
     crate::secure_input::reconcile_fallback(&app);
@@ -1155,7 +1175,7 @@ pub fn change_post_process_base_url_setting(
         .post_process_provider_mut(&provider_id)
         .expect("Provider looked up above must exist");
 
-    if provider.id != "custom" {
+    if !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "Provider '{}' does not allow editing the base URL",
             label
@@ -1179,7 +1199,7 @@ pub fn change_post_process_api_format_setting(
         .post_process_provider_mut(&provider_id)
         .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
 
-    if provider.id != "custom" {
+    if !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "Provider '{}' does not allow changing the API format",
             provider.label
@@ -1240,6 +1260,111 @@ pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<
     let mut settings = settings::get_settings(&app);
     validate_provider_exists(&settings, &provider_id)?;
     settings.post_process_provider_id = provider_id;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+/// Add a user-defined custom provider instance (a `custom_*` id): a fresh
+/// OpenAI-compatible endpoint the user can rename, point at any base URL, and
+/// select like any built-in. Returns the new provider.
+#[tauri::command]
+#[specta::specta]
+pub fn add_post_process_custom_provider(
+    app: AppHandle,
+    label: String,
+) -> Result<settings::PostProcessProvider, String> {
+    let mut settings = settings::get_settings(&app);
+
+    let mut id = format!("custom_{}", chrono::Utc::now().timestamp_millis());
+    while settings.post_process_provider(&id).is_some() {
+        id.push('x');
+    }
+
+    let label = label.trim();
+    let provider = settings::PostProcessProvider {
+        id: id.clone(),
+        label: if label.is_empty() {
+            "Custom".to_string()
+        } else {
+            label.to_string()
+        },
+        base_url: String::new(),
+        allow_base_url_edit: true,
+        models_endpoint: Some("/models".to_string()),
+        supports_structured_output: false,
+        api_format: settings::PostProcessApiFormat::OpenAi,
+    };
+    settings.post_process_providers.push(provider.clone());
+    // Like the built-ins after defaults seeding, a fresh instance starts with
+    // its own empty API key and model.
+    settings
+        .post_process_api_keys
+        .insert(id.clone(), String::new());
+    settings
+        .post_process_models
+        .insert(id.clone(), String::new());
+    settings::write_settings(&app, settings);
+
+    Ok(provider)
+}
+
+/// Rename a custom provider (the built-in `custom` slot included). Built-in
+/// provider labels are fixed.
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_provider_label(
+    app: AppHandle,
+    provider_id: String,
+    label: String,
+) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    if !settings::is_custom_provider_id(&provider_id) {
+        return Err(format!(
+            "Provider '{}' does not allow renaming",
+            settings
+                .post_process_provider(&provider_id)
+                .map(|provider| provider.label.clone())
+                .unwrap_or(provider_id)
+        ));
+    }
+    let label = label.trim();
+    if label.is_empty() {
+        return Err("The provider name cannot be empty".to_string());
+    }
+    let provider = settings
+        .post_process_provider_mut(&provider_id)
+        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
+    provider.label = label.to_string();
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+/// Delete a user-added `custom_*` provider instance along with its stored API
+/// key and model. The built-in `custom` slot cannot be deleted (it is part of
+/// the defaults and would come back on the next load); if the deleted provider
+/// was the active one, the active provider falls back to it.
+#[tauri::command]
+#[specta::specta]
+pub fn delete_post_process_custom_provider(
+    app: AppHandle,
+    provider_id: String,
+) -> Result<(), String> {
+    if !settings::is_custom_provider_id(&provider_id) || provider_id == "custom" {
+        return Err(format!("Provider '{}' cannot be deleted", provider_id));
+    }
+    let mut settings = settings::get_settings(&app);
+    let original_len = settings.post_process_providers.len();
+    settings
+        .post_process_providers
+        .retain(|p| p.id != provider_id);
+    if settings.post_process_providers.len() == original_len {
+        return Err(format!("Provider '{}' not found", provider_id));
+    }
+    settings.post_process_api_keys.remove(&provider_id);
+    settings.post_process_models.remove(&provider_id);
+    if settings.post_process_provider_id == provider_id {
+        settings.post_process_provider_id = "custom".to_string();
+    }
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1316,6 +1441,18 @@ pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), Stri
             settings.post_process_prompts.first().map(|p| p.id.clone());
     }
 
+    // Binding rows that referenced the deleted prompt fall back to the first
+    // one too, mirroring the selected-prompt fixup above. The guard at the top
+    // keeps at least one prompt around, so the fallback always exists.
+    let fallback_prompt = settings.post_process_prompts.first().map(|p| p.id.clone());
+    for row in &mut settings.post_process_bindings {
+        if row.prompt_id == id {
+            if let Some(fallback) = &fallback_prompt {
+                row.prompt_id = fallback.clone();
+            }
+        }
+    }
+
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1354,8 +1491,19 @@ pub async fn fetch_post_process_models(
         .cloned()
         .unwrap_or_default();
 
+    // MoaWee has no key, and lists everything it serves: keep its text
+    // models. A "heavy" one runs alone and stops the server's transcription
+    // while it serves, so it is offered only while dictation stays local.
+    if provider.id == settings::MOAWEE_PROVIDER_ID {
+        return fetch_moawee_post_process_models(
+            &provider.base_url,
+            !settings.remote_transcription_enabled,
+        )
+        .await;
+    }
+
     // Skip fetching if no API key for providers that typically need one
-    if api_key.trim().is_empty() && provider.id != "custom" {
+    if api_key.trim().is_empty() && !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
             "API key is required for {}. Please add an API key to list available models.",
             provider.label
@@ -1363,6 +1511,66 @@ pub async fn fetch_post_process_models(
     }
 
     crate::llm_client::fetch_models(provider, api_key).await
+}
+
+/// MoaWee's models that can post-process a dictation.
+async fn fetch_moawee_post_process_models(
+    base_url: &str,
+    heavy_allowed: bool,
+) -> Result<Vec<String>, String> {
+    let url = format!("{}/models", base_url.trim_end_matches('/'));
+    let listing: serde_json::Value = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(15))
+        .send()
+        .await
+        .and_then(|response| response.error_for_status())
+        .map_err(|e| format!("MoaWee model list request failed: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("MoaWee model list is not valid JSON: {e}"))?;
+    Ok(moawee_post_process_models(&listing, heavy_allowed))
+}
+
+/// Whether a MoaWee model entry writes text. A server that names each model's
+/// channels says so itself; an older one lists only text models, next to its
+/// `transcription` and `voix` entries.
+fn moawee_model_writes_text(model: &serde_json::Value) -> bool {
+    match model
+        .get("channels")
+        .and_then(|channels| channels.as_array())
+    {
+        Some(channels) => channels
+            .iter()
+            .any(|channel| matches!(channel.as_str(), Some("llm" | "translation"))),
+        None => !matches!(
+            model.get("id").and_then(|id| id.as_str()),
+            Some("transcription" | "voix")
+        ),
+    }
+}
+
+/// Whether a MoaWee model only fits alone on its machine: `exclusive`, or
+/// `lourd` on an older server.
+fn moawee_model_runs_alone(model: &serde_json::Value) -> bool {
+    ["exclusive", "lourd"]
+        .iter()
+        .any(|field| model.get(field).and_then(|alone| alone.as_bool()) == Some(true))
+}
+
+/// The ids of a MoaWee model list that write text, the heavy ones only when
+/// allowed.
+fn moawee_post_process_models(listing: &serde_json::Value, heavy_allowed: bool) -> Vec<String> {
+    listing
+        .get("data")
+        .and_then(|data| data.as_array())
+        .into_iter()
+        .flatten()
+        .filter(|model| moawee_model_writes_text(model))
+        .filter(|model| heavy_allowed || !moawee_model_runs_alone(model))
+        .filter_map(|model| model.get("id").and_then(|id| id.as_str()))
+        .map(str::to_string)
+        .collect()
 }
 
 #[tauri::command]
@@ -1377,6 +1585,307 @@ pub fn set_post_process_selected_prompt(app: AppHandle, id: String) -> Result<()
 
     settings.post_process_selected_prompt_id = Some(id);
     settings::write_settings(&app, settings);
+    Ok(())
+}
+
+// ============================================================================
+// Post-Processing Binding Rows
+// ============================================================================
+
+/// Register or unregister one post-processing binding row with the given
+/// implementation. Rows never appear in the bindings map, so every pass over
+/// the registered shortcuts goes through these helpers.
+fn dispatch_row_registration(
+    app: &AppHandle,
+    row: &PostProcessBinding,
+    implementation: KeyboardImplementation,
+    register: bool,
+) -> Result<(), String> {
+    let shortcut = row.to_shortcut_binding();
+    match implementation {
+        KeyboardImplementation::Tauri => {
+            if register {
+                tauri_impl::register_shortcut(app, shortcut)
+            } else {
+                tauri_impl::unregister_shortcut(app, shortcut)
+            }
+        }
+        KeyboardImplementation::HandyKeys => {
+            if register {
+                handy_keys::register_shortcut(app, shortcut)
+            } else {
+                handy_keys::unregister_shortcut(app, shortcut)
+            }
+        }
+        KeyboardImplementation::None => Ok(()),
+    }
+}
+
+/// Register every post-processing binding row that has a key combination.
+/// No-op when post-processing is disabled, mirroring the retired single
+/// `transcribe_with_post_process` binding's behavior.
+fn register_post_process_rows(app: &AppHandle, implementation: KeyboardImplementation) {
+    let settings = get_settings(app);
+    if !settings.post_process_enabled {
+        return;
+    }
+    for row in &settings.post_process_bindings {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, true) {
+            error!(
+                "Failed to register post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Unregister every post-processing binding row that has a key combination.
+fn unregister_post_process_rows(app: &AppHandle, implementation: KeyboardImplementation) {
+    let settings = get_settings(app);
+    for row in &settings.post_process_bindings {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, false) {
+            warn!(
+                "Failed to unregister post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Best-effort re-registration of the previous rows after a failed list
+/// update, so a failure leaves the user's shortcuts working exactly as
+/// before (mirrors `restore_registration` for regular bindings).
+fn restore_post_process_rows(
+    app: &AppHandle,
+    rows: &[PostProcessBinding],
+    implementation: KeyboardImplementation,
+) {
+    for row in rows {
+        if row.binding.trim().is_empty() {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(app, row, implementation, true) {
+            error!(
+                "Failed to restore post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+    }
+}
+
+/// Replace the whole post-processing binding list: persist it and resync the
+/// registered shortcuts with a surgical diff. Rows whose combination is
+/// unchanged keep their registration untouched, so one misbehaving combination
+/// can never take an unrelated list edit down with it: only dropped rows and
+/// old combinations of re-bound rows are unregistered, and only new or changed
+/// combinations are registered. Returns the effective rows so the frontend can
+/// adopt them. On a failure the rows unregistered by this call are restored and
+/// the error is returned, mirroring `change_binding`.
+#[tauri::command]
+#[specta::specta]
+pub fn set_post_process_bindings(
+    app: AppHandle,
+    bindings: Vec<PostProcessBinding>,
+) -> Result<Vec<PostProcessBinding>, String> {
+    let mut settings = settings::get_settings(&app);
+
+    // Every row must point at a prompt that exists.
+    for row in &bindings {
+        if !settings
+            .post_process_prompts
+            .iter()
+            .any(|prompt| prompt.id == row.prompt_id)
+        {
+            return Err(format!("Prompt with id '{}' not found", row.prompt_id));
+        }
+    }
+
+    let previous = settings.post_process_bindings.clone();
+    let implementation = settings.keyboard_implementation;
+    // With post-processing off the rows are not registered at all (see
+    // `register_post_process_rows`): edits are only validated and saved, and
+    // `change_post_process_enabled_setting` registers them when it turns on.
+    let register_rows = settings.post_process_enabled;
+
+    // Normalize into the effective rows: keep the tag within the chip's
+    // 3-character budget, trim combinations, and assign a fresh id to rows the
+    // frontend just added without a usable unique one.
+    let mut effective: Vec<PostProcessBinding> = Vec::new();
+    let mut seen_ids = std::collections::HashSet::new();
+    for mut row in bindings {
+        row.tag = row.tag.chars().take(3).collect();
+        row.binding = row.binding.trim().to_string();
+
+        if row.id.trim().is_empty()
+            || !row
+                .id
+                .starts_with(crate::settings::POST_PROCESS_BINDING_PREFIX)
+            || !seen_ids.insert(row.id.clone())
+        {
+            let mut id = format!(
+                "{}{}",
+                crate::settings::POST_PROCESS_BINDING_PREFIX,
+                chrono::Utc::now().timestamp_millis()
+            );
+            while !seen_ids.insert(id.clone()) {
+                id.push('x');
+            }
+            row.id = id;
+        }
+
+        effective.push(row);
+    }
+
+    // Combinations are diffed as (id, binding) pairs, so a row keeping its
+    // exact combination is never unregistered and re-registered. The previous
+    // drop-everything-then-reregister pass made every list edit fail whenever a
+    // single re-registration glitched (e.g. a combination the plugin still
+    // reported as registered), which is how deleting a row could be impossible.
+    let pair_of = |row: &PostProcessBinding| (row.id.clone(), row.binding.trim().to_string());
+    let previous_pairs: std::collections::HashSet<(String, String)> = previous
+        .iter()
+        .map(&pair_of)
+        .filter(|(_, binding)| !binding.is_empty())
+        .collect();
+    let effective_pairs: std::collections::HashSet<(String, String)> = effective
+        .iter()
+        .map(&pair_of)
+        .filter(|(_, binding)| !binding.is_empty())
+        .collect();
+
+    // Drop the combinations that are gone: rows removed from the list, and old
+    // combinations of rows that changed theirs (the new one is registered
+    // below). Best effort — a combination the plugin no longer holds is not an
+    // error — but every dropped row is remembered for the restore path.
+    let mut unregistered: Vec<PostProcessBinding> = Vec::new();
+    for row in &previous {
+        if !register_rows
+            || row.binding.trim().is_empty()
+            || effective_pairs.contains(&pair_of(row))
+        {
+            continue;
+        }
+        if let Err(e) = dispatch_row_registration(&app, row, implementation, false) {
+            warn!(
+                "Failed to unregister post-processing binding '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+        }
+        unregistered.push(row.clone());
+    }
+
+    // Register the new and changed combinations. Every row registered here is
+    // remembered: if a later row fails, they are unregistered again before the
+    // previous rows are restored, so a rejected edit can never leave a
+    // shortcut live that the saved list doesn't contain.
+    let mut registered: Vec<&PostProcessBinding> = Vec::new();
+    let roll_back = |registered: &[&PostProcessBinding]| {
+        for row in registered {
+            if let Err(e) = dispatch_row_registration(&app, row, implementation, false) {
+                warn!(
+                    "Failed to roll back post-processing binding '{}' ({}): {}",
+                    row.id, row.binding, e
+                );
+            }
+        }
+        if register_rows {
+            restore_post_process_rows(&app, &unregistered, implementation);
+        }
+    };
+    for row in &effective {
+        if row.binding.is_empty() || previous_pairs.contains(&pair_of(row)) {
+            continue; // unchanged — its registration is left exactly as is
+        }
+        if let Err(e) = validate_shortcut_for_implementation(&row.binding, implementation) {
+            error!(
+                "set_post_process_bindings: invalid combination '{}': {}",
+                row.binding, e
+            );
+            roll_back(&registered);
+            return Err(e);
+        }
+        if !register_rows {
+            continue; // validated; registered once post-processing is enabled
+        }
+        if let Err(e) = dispatch_row_registration(&app, row, implementation, true) {
+            error!(
+                "set_post_process_bindings: could not register '{}' ({}): {}",
+                row.id, row.binding, e
+            );
+            roll_back(&registered);
+            return Err(e);
+        }
+        registered.push(row);
+    }
+
+    settings.post_process_bindings = effective.clone();
+    // A mouse-activated row goes with the row when it leaves the list.
+    if settings
+        .post_process_active_binding_id
+        .as_ref()
+        .is_some_and(|id| !effective.iter().any(|row| &row.id == id))
+    {
+        settings.post_process_active_binding_id = None;
+    }
+    settings::write_settings(&app, settings);
+    crate::secure_input::reconcile_fallback(&app);
+
+    Ok(effective)
+}
+
+/// Chip click from the recording overlay. A click hands the take to that row
+/// and keeps it active for every following dictation
+/// (`post_process_active_binding_id`), until the same chip is clicked again.
+/// Fails when nothing is being recorded, so a stale chip click can never
+/// influence a later take.
+#[tauri::command]
+#[specta::specta]
+pub fn set_recording_post_process_prompt(app: AppHandle, binding_id: String) -> Result<(), String> {
+    let recording = app
+        .try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|rm| rm.is_recording());
+    if !recording {
+        return Err("No recording is in progress".to_string());
+    }
+
+    let mut settings = settings::get_settings(&app);
+    if !settings.post_process_enabled {
+        return Err("Post-processing is disabled".to_string());
+    }
+    if !settings
+        .post_process_bindings
+        .iter()
+        .any(|row| row.id == binding_id)
+    {
+        return Err(format!("Binding row with id '{}' not found", binding_id));
+    }
+
+    // Clicking the row that already drives the take switches it off — for
+    // this take, and for the following ones if it was the mouse pick.
+    if crate::actions::click_session_post_process(&binding_id) {
+        if settings.post_process_active_binding_id.as_deref() == Some(&binding_id) {
+            settings.post_process_active_binding_id = None;
+            settings::write_settings(&app, settings);
+        }
+    } else {
+        settings.post_process_active_binding_id = Some(binding_id);
+        settings::write_settings(&app, settings);
+    }
+
+    let _ = crate::actions::PostProcessSelectionEvent {
+        // A click always hands the take to the mouse: no row is overlined.
+        binding_id: None,
+        persistent_id: settings::get_settings(&app)
+            .post_process_active_binding_id
+            .clone(),
+    }
+    .emit(&app);
     Ok(())
 }
 
@@ -1555,6 +2064,51 @@ pub async fn get_available_accelerators(
 mod tests {
     use handy_keys::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
+
+    #[test]
+    fn moawee_offers_its_text_models_and_heavy_ones_only_when_allowed() {
+        let listing = serde_json::json!({"object": "list", "data": [
+            {"id": "transcription"}, {"id": "voix"}, {"id": "plamo-3-translate"},
+            {"id": "lfm3-1.7b"}, {"id": "gemma-4-e2b", "lourd": true}
+        ]});
+        // MoaWee also transcribes: a heavy model would stop its dictation.
+        assert_eq!(
+            super::moawee_post_process_models(&listing, false),
+            vec!["plamo-3-translate", "lfm3-1.7b"]
+        );
+        // Dictation stays on this computer: every text model is offered.
+        assert_eq!(
+            super::moawee_post_process_models(&listing, true),
+            vec!["plamo-3-translate", "lfm3-1.7b", "gemma-4-e2b"]
+        );
+    }
+
+    #[test]
+    fn moawee_keeps_only_the_channels_that_write_text() {
+        // A server that names channels also lists its speech models.
+        let listing = serde_json::json!({"object": "list", "data": [
+            {"id": "transcription"}, {"id": "voix"},
+            {"id": "plamo-3-translate", "channels": ["translation"]},
+            {"id": "lfm3-1.7b", "channels": ["llm"], "exclusive": false},
+            {"id": "gemma-4-e2b", "channels": ["llm"], "exclusive": true},
+            {"id": "cohere-transcribe-2.0-nano", "channels": ["stt"]},
+            {"id": "piper", "channels": ["tts"]},
+            {"id": "lfm3-omni-2b", "channels": ["stt", "llm", "tts"]}
+        ]});
+        assert_eq!(
+            super::moawee_post_process_models(&listing, false),
+            vec!["plamo-3-translate", "lfm3-1.7b", "lfm3-omni-2b"]
+        );
+        assert_eq!(
+            super::moawee_post_process_models(&listing, true),
+            vec![
+                "plamo-3-translate",
+                "lfm3-1.7b",
+                "gemma-4-e2b",
+                "lfm3-omni-2b"
+            ]
+        );
+    }
 
     #[test]
     fn compound_shortcut_keys_parse_on_both_backends() {

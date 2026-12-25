@@ -272,8 +272,11 @@ impl TranscriptionJobManager {
                     warn!("Transcription of history entry {} failed: {}", entry_id, e);
                     notices::raise(
                         &self.app,
-                        Notice::new(NoticeCode::FileTranscriptionFailed, NoticeSource::File)
-                            .with_detail(e.to_string()),
+                        crate::actions::transcription_failure_notice(
+                            &e,
+                            NoticeCode::FileTranscriptionFailed,
+                            NoticeSource::File,
+                        ),
                     );
                     TranscriptionJobStatus::Failed {
                         error: e.to_string(),
@@ -330,6 +333,9 @@ impl TranscriptionJobManager {
             &self.app,
             &text,
             entry.post_process_requested,
+            // A history retry replays the globally selected prompt: it runs
+            // outside any recording session, so there is no live selection.
+            None,
         ));
         // Post-processing can take a while; a cancel during it still wins.
         if cancelled.load(Ordering::Acquire) {

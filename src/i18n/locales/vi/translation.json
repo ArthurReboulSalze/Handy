@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Cài đặt {{model}}"
+      "title": "Cài đặt {{model}}",
+      "cleanTranscript": {
+        "label": "Bản chép lời gọn gàng",
+        "description": "Loại bỏ từ đệm, từ lặp lại và những chỗ nói vấp trong khi chép lời."
+      }
     },
     "general": {
       "title": "Chung",
@@ -395,6 +399,7 @@
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",
       "sections": {
+        "server": "Trên máy chủ của bạn",
         "yours": "Trên máy tính này",
         "fits": "Cho các ngôn ngữ của bạn",
         "untested": "Chưa kiểm thử"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Quét lại",
         "tooltip": "Quét lại các mô hình được thêm vào thư mục mô hình hoặc bộ nhớ đệm Hugging Face bên ngoài Handy"
-      }
+      },
+      "transcriptionTitle": "Mô hình để chép lời",
+      "postProcessingTitle": "Mô hình để hậu xử lý"
     },
     "languages": {
       "title": "Ngôn ngữ"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Phím tắt"
       },
+      "bindings": {
+        "title": "Phím tắt hậu xử lý",
+        "description": "Gắn tổ hợp phím với lời nhắc. Thẻ ba chữ cái của mỗi dòng hiển thị phía trên lớp phủ ghi âm khi bạn đọc chính tả — nhấp vào để áp dụng lời nhắc đó cho bản ghi đang thực hiện.",
+        "add": "Thêm phím tắt",
+        "record": "Ghi lại phím tắt",
+        "unassigned": "Chưa gán",
+        "tag": "Thẻ ba chữ cái",
+        "show": "Hiển thị thẻ này phía trên lớp phủ ghi âm",
+        "hide": "Ẩn thẻ này phía trên lớp phủ ghi âm",
+        "remove": "Gỡ bỏ phím tắt này (giữ nguyên lời nhắc)",
+        "clear": "Xóa tổ hợp phím",
+        "empty": "Chưa có phím tắt. Thêm một phím để áp dụng lời nhắc khi đọc chính tả."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Nhà cung cấp",
           "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic."
+        },
+        "customProviders": {
+          "add": "Thêm",
+          "name": "Tên nhà cung cấp",
+          "nameDescription": "Hiển thị trong danh sách nhà cung cấp.",
+          "namePlaceholder": "Tên nhà cung cấp"
         },
         "apiFormat": {
           "title": "Định dạng API",
@@ -900,6 +926,16 @@
           "details": "Handy sử dụng ggml để xử lý chuyển đổi giọng nói thành văn bản nhanh, cục bộ. Cảm ơn công việc tuyệt vời của Georgi Gerganov và các cộng tác viên."
         }
       }
+    },
+    "moawee": {
+      "server": "Máy chủ",
+      "serverDescription": "Địa chỉ máy chủ MoaWee của bạn, giống như trên trang Mô hình. MoaWee có thể hậu xử lý ngay cả khi việc đọc chính tả vẫn ở trên máy tính này.",
+      "postProcessHint": "MoaWee quản lý bộ nhớ: tùy theo bộ nhớ của máy chủ (4 GB trên Orange Pi), nó nạp và giải phóng mô hình khi cần, và một số tùy chọn không khả dụng. PLaMo chỉ dịch; các mô hình lớn hơn còn có thể diễn đạt lại.",
+      "description": "Chuyển đổi trên máy chủ MoaWee từ xa thay vì trên máy tính này.",
+      "streaming": {
+        "title": "Truyền trực tiếp theo thời gian thực",
+        "description": "Gửi âm thanh đến máy chủ theo từng đoạn ngắn trong khi bạn nói, để việc chép lời bắt đầu trước khi bạn nói xong. Khi tắt, toàn bộ bản ghi được gửi vào cuối."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
-    "transcriptionFailedTitle": "Phiên âm thất bại"
+    "transcriptionFailedTitle": "Phiên âm thất bại",
+    "serverOutOfMemoryTitle": "Bộ Nhớ Máy Chủ Đã Đầy",
+    "serverOutOfMemory": "Máy chủ MoaWee không đủ bộ nhớ để nạp mô hình này. Hãy chọn mô hình nhỏ hơn.",
+    "postProcessOutOfMemory": "Máy chủ MoaWee không đủ bộ nhớ cho mô hình này nên bản chép lời được dán nguyên trạng. Hãy chọn mô hình nhỏ hơn."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Đang chuyển đổi...",
     "processing": "Đang xử lý...",
-    "loadingModel": "Đang tải mô hình..."
+    "loadingModel": "Đang tải mô hình...",
+    "scrollTagsLeft": "Cuộn thẻ sang trái",
+    "scrollTagsRight": "Cuộn thẻ sang phải"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

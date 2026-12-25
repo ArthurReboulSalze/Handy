@@ -58,6 +58,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.filePostProcessFailedTitle",
     explanation: (t) => t("errors.filePostProcessFailed"),
   },
+  ServerOutOfMemory: {
+    title: "errors.serverOutOfMemoryTitle",
+    explanation: (t) => t("errors.serverOutOfMemory"),
+  },
+  PostProcessOutOfMemory: {
+    title: "errors.postProcessFailedTitle",
+    explanation: (t) => t("errors.postProcessOutOfMemory"),
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Configuración de {{model}}"
+      "title": "Configuración de {{model}}",
+      "cleanTranscript": {
+        "label": "Transcripción limpia",
+        "description": "Elimina las muletillas, las palabras repetidas y los falsos comienzos durante la transcripción."
+      }
     },
     "general": {
       "title": "General",
@@ -395,6 +399,7 @@
       "title": "Modelos",
       "changeLanguages": "Cambiar idiomas",
       "sections": {
+        "server": "En tu servidor",
         "yours": "En este equipo",
         "fits": "Para tus idiomas",
         "untested": "Sin probar"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Volver a escanear",
         "tooltip": "Vuelve a escanear en busca de modelos añadidos a la carpeta de modelos o a la caché de Hugging Face fuera de Handy"
-      }
+      },
+      "transcriptionTitle": "Modelo para la transcripción",
+      "postProcessingTitle": "Modelo para el posprocesamiento"
     },
     "languages": {
       "title": "Idiomas"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Tecla de acceso rápido"
       },
+      "bindings": {
+        "title": "Atajos de posprocesamiento",
+        "description": "Vincula combinaciones de teclas a prompts. La etiqueta de 3 letras de cada fila aparece sobre la superposición de grabación mientras dictas; haz clic para aplicar ese prompt a la grabación en curso.",
+        "add": "Añadir un atajo",
+        "record": "Grabar un atajo",
+        "unassigned": "Sin asignar",
+        "tag": "Etiqueta de 3 letras",
+        "show": "Mostrar esta etiqueta sobre la superposición de grabación",
+        "hide": "Ocultar esta etiqueta sobre la superposición de grabación",
+        "remove": "Quitar este atajo (el prompt se conserva)",
+        "clear": "Borrar la combinación de teclas",
+        "empty": "Aún no hay atajos. Añade uno para aplicar un prompt al dictar."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Proveedor",
           "description": "Selecciona un proveedor compatible con OpenAI o Anthropic."
+        },
+        "customProviders": {
+          "add": "Añadir",
+          "name": "Nombre del proveedor",
+          "nameDescription": "Se muestra en la lista de proveedores.",
+          "namePlaceholder": "Nombre del proveedor"
         },
         "apiFormat": {
           "title": "Formato de API",
@@ -900,6 +926,16 @@
           "details": "El habla a texto local de Handy está construido sobre transcribe.cpp y ggml. Gracias al increíble trabajo de Georgi Gerganov y colaboradores."
         }
       }
+    },
+    "moawee": {
+      "server": "Servidor",
+      "serverDescription": "La dirección de tu servidor MoaWee, la misma que en la página Modelos. MoaWee puede hacer el posprocesamiento aunque el dictado se quede en este equipo.",
+      "postProcessHint": "MoaWee gestiona la memoria: según la del servidor (4 GB en una Orange Pi), carga y descarga modelos cuando hace falta y algunas opciones no están disponibles. PLaMo solo traduce; los modelos más grandes también pueden reformular.",
+      "description": "Transcribir en un servidor MoaWee remoto en lugar de en este equipo.",
+      "streaming": {
+        "title": "Streaming en tiempo real",
+        "description": "Envía el audio al servidor en fragmentos cortos mientras hablas, para que la transcripción empiece antes de que termines. Desactivado, se envía toda la grabación al final."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
-    "transcriptionFailedTitle": "Error de transcripción"
+    "transcriptionFailedTitle": "Error de transcripción",
+    "serverOutOfMemoryTitle": "Memoria del servidor llena",
+    "serverOutOfMemory": "El servidor MoaWee no tiene memoria suficiente para cargar este modelo. Elige un modelo más pequeño.",
+    "postProcessOutOfMemory": "El servidor MoaWee no tiene memoria suficiente para este modelo, así que la transcripción se pegó tal cual. Elige un modelo más pequeño."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transcribiendo...",
     "processing": "Procesando...",
-    "loadingModel": "Cargando modelo..."
+    "loadingModel": "Cargando modelo...",
+    "scrollTagsLeft": "Desplazar etiquetas a la izquierda",
+    "scrollTagsRight": "Desplazar etiquetas a la derecha"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",

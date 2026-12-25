@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSettings } from "../../../hooks/useSettings";
 import {
   commands,
   type PostProcessApiFormat,
   type PostProcessProvider,
 } from "@/bindings";
+import { notify } from "@/stores/noticeStore";
 import type { ModelOption } from "./types";
 import type { DropdownOption } from "../../ui/Dropdown";
 
@@ -12,8 +13,13 @@ type PostProcessProviderState = {
   providerOptions: DropdownOption[];
   selectedProviderId: string;
   selectedProvider: PostProcessProvider | undefined;
+  /** The built-in `custom` slot or any user-added `custom_*` instance. */
   isCustomProvider: boolean;
+  /** A user-added `custom_*` instance — deletable, unlike the built-in slot. */
+  isCustomProviderInstance: boolean;
   isAppleProvider: boolean;
+  /** The user's MoaWee server: an address instead of a key. */
+  isMoaWeeProvider: boolean;
   appleIntelligenceUnavailable: boolean;
   baseUrl: string;
   handleBaseUrlChange: (value: string) => void;
@@ -29,6 +35,14 @@ type PostProcessProviderState = {
   modelOptions: ModelOption[];
   isModelUpdating: boolean;
   isFetchingModels: boolean;
+  /** The selected provider's display name (custom providers are renamable). */
+  providerLabel: string;
+  handleLabelChange: (value: string) => void;
+  isLabelUpdating: boolean;
+  handleAddCustomProvider: () => void;
+  isAddingProvider: boolean;
+  handleDeleteCustomProvider: () => void;
+  isDeletingProvider: boolean;
   handleProviderSelect: (providerId: string) => void;
   handleModelSelect: (value: string) => void;
   handleModelCreate: (value: string) => void;
@@ -36,12 +50,19 @@ type PostProcessProviderState = {
 };
 
 const APPLE_PROVIDER_ID = "apple_intelligence";
+const MOAWEE_PROVIDER_ID = "moawee";
+
+/** A user-editable endpoint: the built-in `custom` slot plus any user-added
+ * `custom_*` instance. Mirrors `is_custom_provider_id` on the Rust side. */
+const isCustomProviderId = (id: string | null | undefined): boolean =>
+  !!id && (id === "custom" || id.startsWith("custom_"));
 
 export const usePostProcessProviderState = (): PostProcessProviderState => {
   const {
     settings,
     isUpdating,
     setPostProcessProvider,
+    refreshSettings,
     updatePostProcessBaseUrl,
     updatePostProcessApiFormat,
     updatePostProcessApiKey,
@@ -65,8 +86,19 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   }, [providers, selectedProviderId]);
 
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
+  const isMoaWeeProvider = selectedProvider?.id === MOAWEE_PROVIDER_ID;
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
+
+  const isCustomProvider = isCustomProviderId(selectedProvider?.id);
+  const isCustomProviderInstance = !!selectedProvider?.id.startsWith("custom_");
+  const providerLabel = selectedProvider?.label ?? "";
+
+  // Saving flags for the custom-provider management actions; the shared
+  // provider fields go through the store's isUpdating map, keyed per field.
+  const [isLabelUpdating, setIsLabelUpdating] = useState(false);
+  const [isAddingProvider, setIsAddingProvider] = useState(false);
+  const [isDeletingProvider, setIsDeletingProvider] = useState(false);
 
   // Use settings directly as single source of truth
   const baseUrl = selectedProvider?.base_url ?? "";
@@ -75,7 +107,12 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const model = settings?.post_process_models?.[selectedProviderId] ?? "";
 
   const providerOptions = useMemo<DropdownOption[]>(() => {
-    return providers.map((provider) => ({
+    // The user's own server first, the rest in their saved order.
+    const moaweeFirst = [
+      ...providers.filter((p) => p.id === MOAWEE_PROVIDER_ID),
+      ...providers.filter((p) => p.id !== MOAWEE_PROVIDER_ID),
+    ];
+    return moaweeFirst.map((provider) => ({
       value: provider.id,
       label: provider.label,
     }));
@@ -101,8 +138,8 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
       await setPostProcessProvider(providerId);
 
       // Auto-fetch available models for the new provider so the model dropdown
-      // reflects what's actually valid. Without this, a stale model value from
-      // a previous provider/base_url can persist and silently 404 at runtime.
+      // reflects what's actually valid. Without this, a stale model value from a
+      // previous provider/base_url can persist and silently 404 at runtime.
       // Skip when the provider isn't configured yet (no API key / empty base URL)
       // to avoid unnecessary backend errors.
       if (providerId !== APPLE_PROVIDER_ID) {
@@ -111,7 +148,11 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const hasBaseUrl = (provider?.base_url ?? "").trim() !== "";
         const hasApiKey = apiKey.trim() !== "";
 
-        if (provider?.id === "custom" ? hasBaseUrl : hasApiKey) {
+        // MoaWee needs no key: its address is always set.
+        if (
+          providerId === MOAWEE_PROVIDER_ID ||
+          (isCustomProviderId(provider?.id) ? hasBaseUrl : hasApiKey)
+        ) {
           void fetchPostProcessModels(providerId);
         }
       }
@@ -125,9 +166,75 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     ],
   );
 
+  const handleLabelChange = useCallback(
+    async (value: string) => {
+      if (!selectedProvider || !isCustomProvider) return;
+      const trimmed = value.trim();
+      if (!trimmed || trimmed === selectedProvider.label) return;
+      setIsLabelUpdating(true);
+      try {
+        const result = await commands.setPostProcessProviderLabel(
+          selectedProvider.id,
+          trimmed,
+        );
+        if (result.status === "error") {
+          notify({ title: result.error });
+          return;
+        }
+        await refreshSettings();
+      } catch (error) {
+        console.error("Failed to rename the provider:", error);
+        notify({ title: String(error) });
+      } finally {
+        setIsLabelUpdating(false);
+      }
+    },
+    [selectedProvider, isCustomProvider, refreshSettings],
+  );
+
+  const handleAddCustomProvider = useCallback(async () => {
+    setIsAddingProvider(true);
+    try {
+      const result = await commands.addPostProcessCustomProvider("");
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
+      // Select the fresh instance so the fields below are ready to fill in.
+      await setPostProcessProvider(result.data.id);
+    } catch (error) {
+      console.error("Failed to add a custom provider:", error);
+      notify({ title: String(error) });
+    } finally {
+      setIsAddingProvider(false);
+    }
+  }, [setPostProcessProvider]);
+
+  const handleDeleteCustomProvider = useCallback(async () => {
+    if (!selectedProvider || !isCustomProviderInstance) return;
+    setIsDeletingProvider(true);
+    try {
+      const result = await commands.deletePostProcessCustomProvider(
+        selectedProvider.id,
+      );
+      if (result.status === "error") {
+        notify({ title: result.error });
+        return;
+      }
+      // The backend moved the active provider off the deleted one; the refresh
+      // re-reads everything, selection included.
+      await refreshSettings();
+    } catch (error) {
+      console.error("Failed to delete the provider:", error);
+      notify({ title: String(error) });
+    } finally {
+      setIsDeletingProvider(false);
+    }
+  }, [selectedProvider, isCustomProviderInstance, refreshSettings]);
+
   const handleBaseUrlChange = useCallback(
     (value: string) => {
-      if (!selectedProvider || selectedProvider.id !== "custom") {
+      if (!selectedProvider || !isCustomProviderId(selectedProvider.id)) {
         return;
       }
       const trimmed = value.trim();
@@ -181,6 +288,20 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     [selectedProviderId, updatePostProcessModel],
   );
 
+  // MoaWee needs no key, so its models are listed as soon as it is shown, and
+  // again when its address changes or dictation moves to or from it (the big
+  // models are offered only while dictation stays on this computer).
+  const moaweeAddress = settings?.remote_transcription_base_url;
+  const moaweeTranscribes = settings?.remote_transcription_enabled;
+  useEffect(() => {
+    if (isMoaWeeProvider) void fetchPostProcessModels(MOAWEE_PROVIDER_ID);
+  }, [
+    isMoaWeeProvider,
+    moaweeAddress,
+    moaweeTranscribes,
+    fetchPostProcessModels,
+  ]);
+
   const handleRefreshModels = useCallback(() => {
     if (isAppleProvider) return;
     void fetchPostProcessModels(selectedProviderId);
@@ -226,8 +347,6 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     `post_process_models_fetch:${selectedProviderId}`,
   );
 
-  const isCustomProvider = selectedProvider?.id === "custom";
-
   // No automatic fetching - user must click refresh button
 
   return {
@@ -235,7 +354,9 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     selectedProviderId,
     selectedProvider,
     isCustomProvider,
+    isCustomProviderInstance,
     isAppleProvider,
+    isMoaWeeProvider,
     appleIntelligenceUnavailable,
     baseUrl,
     handleBaseUrlChange,
@@ -251,6 +372,13 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     modelOptions,
     isModelUpdating,
     isFetchingModels,
+    providerLabel,
+    handleLabelChange,
+    isLabelUpdating,
+    handleAddCustomProvider,
+    isAddingProvider,
+    handleDeleteCustomProvider,
+    isDeletingProvider,
     handleProviderSelect,
     handleModelSelect,
     handleModelCreate,

@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { useModelStore } from "@/stores/modelStore";
 import { areModelsLocked } from "@/stores/transcriptionJobsStore";
 import { useSettings } from "@/hooks/useSettings";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { averageError, type Grading } from "@/lib/models/grading";
 import { downloadStateOf } from "@/lib/models/downloadState";
@@ -131,14 +132,25 @@ export const usePlace = (id: string): Place => {
   const switching = usePageState((s) => s.switching === id);
   const state = useModelStore((s) => downloadStateOf(s, id).state);
   const current = useModelStore((s) => s.currentModel === id);
+  // While MoaWee transcribes, no model on this computer is the one in use.
+  const moawee = useSettingsStore(
+    (s) => s.settings?.remote_transcription_enabled === true,
+  );
   if (switching) return "loading";
   if (state === "checking" || state === "downloading") return state;
   // A stale selection must never make a missing model look in use.
   if (state !== "ready") return "remote";
-  return current ? "active" : "ready";
+  return current && !moawee ? "active" : "ready";
 };
 
 export const useIsTarget = (id: string) => usePageState((s) => s.target === id);
+
+/** Picking a model on this computer takes dictation back from MoaWee. */
+const leaveMoaWee = async () => {
+  const { settings, updateSetting } = useSettingsStore.getState();
+  if (settings?.remote_transcription_enabled)
+    await updateSetting("remote_transcription_enabled", false);
+};
 
 const select = async (id: string) => {
   // A file is transcribing, so the model in use can't change.
@@ -148,7 +160,10 @@ const select = async (id: string) => {
   }
   usePageState.setState({ switching: id, target: null });
   try {
-    await useModelStore.getState().selectModel(id);
+    await leaveMoaWee();
+    // Already the selected model: it only had to take over from MoaWee.
+    if (useModelStore.getState().currentModel !== id)
+      await useModelStore.getState().selectModel(id);
   } finally {
     if (usePageState.getState().switching === id)
       usePageState.setState({ switching: null });

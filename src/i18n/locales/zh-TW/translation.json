@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} 設定"
+      "title": "{{model}} 設定",
+      "cleanTranscript": {
+        "label": "簡潔轉錄",
+        "description": "轉錄時移除語助詞、重複詞和口誤重說的部分。"
+      }
     },
     "general": {
       "title": "一般",
@@ -395,6 +399,7 @@
       "title": "模型",
       "changeLanguages": "變更語言",
       "sections": {
+        "server": "在你的伺服器上",
         "yours": "在這台電腦上",
         "fits": "適用於您的語言",
         "untested": "未測試"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "重新掃描",
         "tooltip": "重新掃描在 Handy 之外新增到模型資料夾或 Hugging Face 快取中的模型"
-      }
+      },
+      "transcriptionTitle": "轉寫模型",
+      "postProcessingTitle": "後處理模型"
     },
     "languages": {
       "title": "語言"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "快捷鍵"
       },
+      "bindings": {
+        "title": "後處理快速鍵",
+        "description": "將按鍵組合綁定到提示詞。聽寫時，每一列的三字母標籤會顯示在錄音懸浮視窗上方——點擊即可將該提示詞套用至目前的錄音。",
+        "add": "新增快速鍵",
+        "record": "錄製快速鍵",
+        "unassigned": "未指派",
+        "tag": "三字母標籤",
+        "show": "在錄音懸浮視窗上方顯示此標籤",
+        "hide": "在錄音懸浮視窗上方隱藏此標籤",
+        "remove": "移除此快速鍵（保留提示詞）",
+        "clear": "清除組合鍵",
+        "empty": "尚無快速鍵。新增一個即可在聽寫時套用提示詞。"
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "供應商",
           "description": "選擇一個相容 OpenAI 或 Anthropic 的供應商"
+        },
+        "customProviders": {
+          "add": "新增",
+          "name": "供應商名稱",
+          "nameDescription": "顯示在供應商清單中。",
+          "namePlaceholder": "供應商名稱"
         },
         "apiFormat": {
           "title": "API 格式",
@@ -900,6 +926,16 @@
           "details": "Handy 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
         }
       }
+    },
+    "moawee": {
+      "server": "伺服器",
+      "serverDescription": "你的 MoaWee 伺服器位址，與模型頁面上的相同。即使聽寫仍在本機進行，MoaWee 也可以做後處理。",
+      "postProcessHint": "MoaWee 會管理記憶體：依伺服器的記憶體大小（Orange Pi 為 4 GB）按需載入與卸載模型，部分選項無法使用。PLaMo 只能翻譯；較大的模型還能改寫。",
+      "description": "在遠端 MoaWee 伺服器上進行轉錄，而不是在本機上。",
+      "streaming": {
+        "title": "即時串流",
+        "description": "在你說話時將音訊分成短片段傳送到伺服器，這樣在你說完之前就開始轉錄。關閉後，整段錄音會在結束時傳送。"
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
-    "transcriptionFailedTitle": "轉錄失敗"
+    "transcriptionFailedTitle": "轉錄失敗",
+    "serverOutOfMemoryTitle": "伺服器記憶體不足",
+    "serverOutOfMemory": "MoaWee 伺服器記憶體不足，無法載入此模型。請選擇較小的模型。",
+    "postProcessOutOfMemory": "MoaWee 伺服器記憶體不足，無法使用此模型，轉錄內容已原樣貼上。請選擇較小的模型。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
-    "loadingModel": "正在載入模型..."
+    "loadingModel": "正在載入模型...",
+    "scrollTagsLeft": "向左捲動標籤",
+    "scrollTagsRight": "向右捲動標籤"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

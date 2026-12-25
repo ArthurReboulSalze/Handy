@@ -17,9 +17,11 @@ mod languages;
 mod llm_client;
 mod managers;
 mod memory;
+mod moawee_session;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod pi_pipeline;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
@@ -207,6 +209,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
     );
+    transcription_manager.look_for_remote_sessions();
     let recording_manager = Arc::new(
         AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
@@ -330,14 +333,35 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "quit" => {
                 app.exit(0);
             }
+            "moawee_select" => {
+                // Unloading the local model can wait on a transcription.
+                let app_clone = app.clone();
+                std::thread::spawn(move || {
+                    let tm = app_clone.state::<Arc<TranscriptionManager>>();
+                    commands::set_moawee_transcription(&app_clone, &tm, true);
+                    // Clicking the checked entry unchecks it: redraw it checked.
+                    tray::rebuild_tray_menu(&app_clone);
+                });
+            }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
-                let current_model = settings::get_settings(app).selected_model;
-                if model_id == current_model {
+                let settings = settings::get_settings(app);
+                let from_moawee = settings.remote_transcription_enabled;
+                let already_selected = model_id == settings.selected_model;
+                if already_selected && !from_moawee {
                     return;
                 }
                 let app_clone = app.clone();
                 std::thread::spawn(move || {
+                    if from_moawee {
+                        let tm = app_clone.state::<Arc<TranscriptionManager>>();
+                        commands::set_moawee_transcription(&app_clone, &tm, false);
+                        // It only had to take over from MoaWee; the next
+                        // dictation loads it.
+                        if already_selected {
+                            return;
+                        }
+                    }
                     match commands::models::switch_active_model(&app_clone, &model_id) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);
@@ -701,6 +725,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_start_hidden_setting,
             shortcut::change_autostart_setting,
             shortcut::change_translate_to_english_setting,
+            shortcut::change_clean_transcript_setting,
             shortcut::change_selected_language_setting,
             shortcut::change_spoken_languages_setting,
             shortcut::change_overlay_position_setting,
@@ -727,11 +752,16 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_post_process_api_key_setting,
             shortcut::change_post_process_model_setting,
             shortcut::set_post_process_provider,
+            shortcut::add_post_process_custom_provider,
+            shortcut::set_post_process_provider_label,
+            shortcut::delete_post_process_custom_provider,
             shortcut::fetch_post_process_models,
             shortcut::add_post_process_prompt,
             shortcut::update_post_process_prompt,
             shortcut::delete_post_process_prompt,
             shortcut::set_post_process_selected_prompt,
+            shortcut::set_post_process_bindings,
+            shortcut::set_recording_post_process_prompt,
             shortcut::update_custom_words,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
@@ -768,6 +798,7 @@ pub fn run(cli_args: CliArgs) {
             commands::get_default_settings,
             commands::get_log_dir_path,
             commands::set_log_level,
+            commands::change_orange_pi_setting,
             commands::open_recordings_folder,
             commands::open_log_dir,
             commands::open_app_data_dir,
@@ -832,6 +863,7 @@ pub fn run(cli_args: CliArgs) {
             managers::transcription::StreamPhaseEvent,
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
+            actions::PostProcessSelectionEvent,
             notices::NoticesChanged,
         ]);
 

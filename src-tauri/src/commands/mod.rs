@@ -7,7 +7,8 @@ use crate::settings::{
     get_settings, update_checks_forced_disabled, write_settings, AppSettings, LogLevel,
 };
 use crate::utils::cancel_current_operation;
-use tauri::{AppHandle, Manager};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
@@ -56,6 +57,66 @@ pub fn get_log_dir_path(app: AppHandle) -> Result<String, String> {
         .map_err(|e| format!("Failed to get log directory: {}", e))?;
 
     Ok(log_dir.to_string_lossy().to_string())
+}
+
+/// Send dictation to the MoaWee server, or take it back to the model on this
+/// computer. Shared by the settings window and the tray.
+pub fn set_moawee_transcription(
+    app: &AppHandle,
+    tm: &crate::managers::transcription::TranscriptionManager,
+    enabled: bool,
+) {
+    let mut settings = get_settings(app);
+    settings.remote_transcription_enabled = enabled;
+    write_settings(app, settings);
+    // Choosing MoaWee frees the local model: nothing should run locally while
+    // the server transcribes.
+    if enabled && tm.is_model_loaded() {
+        if let Err(e) = tm.unload_model() {
+            log::warn!("Local model unload after choosing MoaWee: {e}");
+        }
+    }
+    tm.look_for_remote_sessions();
+    crate::tray::update_tray_menu(app);
+    // The tray can change it too; keep the settings window in sync.
+    let _ = app.emit(
+        "settings-changed",
+        serde_json::json!({
+            "setting": "remote_transcription_enabled",
+            "value": enabled
+        }),
+    );
+}
+
+/// One command for the MoaWee server settings: they are a small group
+/// with no per-setting behaviour, so a keyed updater keeps the store simple.
+#[specta::specta]
+#[tauri::command]
+pub fn change_orange_pi_setting(
+    app: AppHandle,
+    tm: tauri::State<'_, Arc<crate::managers::transcription::TranscriptionManager>>,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    if key == "remote_transcription_enabled" {
+        set_moawee_transcription(&app, &tm, value == "true");
+        return Ok(());
+    }
+    let mut settings = get_settings(&app);
+    match key.as_str() {
+        "remote_streaming_enabled" => {
+            settings.remote_streaming_enabled = value == "true";
+        }
+        "remote_transcription_base_url" => {
+            settings.remote_transcription_base_url = value;
+            // Post-processing reaches the same server.
+            crate::settings::sync_moawee_provider(&mut settings);
+        }
+        other => return Err(format!("Unknown MoaWee setting: {other}")),
+    }
+    write_settings(&app, settings);
+    tm.look_for_remote_sessions();
+    Ok(())
 }
 
 #[specta::specta]

@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} Settings"
+      "title": "{{model}} Settings",
+      "cleanTranscript": {
+        "label": "Clean Transcript",
+        "description": "Removes filler words, repeated words and false starts during transcription."
+      }
     },
     "general": {
       "title": "General",
@@ -395,6 +399,7 @@
       "title": "Models",
       "changeLanguages": "Change languages",
       "sections": {
+        "server": "On your server",
         "yours": "On this computer",
         "fits": "For your languages",
         "untested": "Untested"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Rescan",
         "tooltip": "Rescan for models added to the models folder or Hugging Face cache outside Handy"
-      }
+      },
+      "transcriptionTitle": "Model for transcription",
+      "postProcessingTitle": "Model for post-processing"
     },
     "languages": {
       "title": "Languages"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Hotkey"
       },
+      "bindings": {
+        "title": "Post-processing shortcuts",
+        "description": "Bind key combinations to prompts. Each row's 3-letter tag appears above the recording overlay while you dictate — click it to apply that prompt to the recording in flight.",
+        "add": "Add a shortcut",
+        "record": "Record a shortcut",
+        "unassigned": "Unassigned",
+        "tag": "3-letter tag",
+        "show": "Show this tag above the recording overlay",
+        "hide": "Hide this tag above the recording overlay",
+        "remove": "Remove this shortcut (the prompt is kept)",
+        "clear": "Clear the key combination",
+        "empty": "No shortcut yet. Add one to apply a prompt while dictating."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Select an OpenAI-compatible or Anthropic-compatible provider."
+        },
+        "customProviders": {
+          "add": "Add",
+          "name": "Provider name",
+          "nameDescription": "Shown in the provider list.",
+          "namePlaceholder": "Provider name"
         },
         "apiFormat": {
           "title": "API Format",
@@ -900,6 +926,16 @@
           "details": "Handy's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Your MoaWee server's address, the same as on the Models page. MoaWee can post-process even when dictation stays on this computer.",
+      "postProcessHint": "MoaWee manages memory: depending on what the server has (4 GB on an Orange Pi), it loads and unloads models as needed and some options are unavailable. PLaMo only translates; larger models can also rephrase.",
+      "description": "Transcribe on a remote MoaWee server instead of on this computer.",
+      "streaming": {
+        "title": "Real-time streaming",
+        "description": "Sends audio to the server in short chunks while you speak, so transcription starts before you finish. Off sends the whole recording at the end."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
-    "transcriptionFailedTitle": "Transcription Failed"
+    "transcriptionFailedTitle": "Transcription Failed",
+    "serverOutOfMemoryTitle": "Server Out of Memory",
+    "serverOutOfMemory": "The MoaWee server doesn't have enough memory to load this model. Choose a smaller model.",
+    "postProcessOutOfMemory": "The MoaWee server doesn't have enough memory for this model, so the transcript was pasted as is. Choose a smaller model."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transcribing...",
     "processing": "Processing...",
-    "loadingModel": "Loading model..."
+    "loadingModel": "Loading model...",
+    "scrollTagsLeft": "Scroll tags left",
+    "scrollTagsRight": "Scroll tags right"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

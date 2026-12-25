@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Instellingen voor {{model}}"
+      "title": "Instellingen voor {{model}}",
+      "cleanTranscript": {
+        "label": "Opgeschoond transcript",
+        "description": "Verwijdert tijdens het transcriberen opvulwoorden, herhaalde woorden en valse starts."
+      }
     },
     "general": {
       "title": "Algemeen",
@@ -395,6 +399,7 @@
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
       "sections": {
+        "server": "Op je server",
         "yours": "Op deze computer",
         "fits": "Voor jouw talen",
         "untested": "Niet getest"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Opnieuw scannen",
         "tooltip": "Scannen naar modellen die buiten Handy om zijn toegevoegd aan de modellenmap of Hugging Face-cache"
-      }
+      },
+      "transcriptionTitle": "Model voor transcriptie",
+      "postProcessingTitle": "Model voor nabewerking"
     },
     "languages": {
       "title": "Talen"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Sneltoets"
       },
+      "bindings": {
+        "title": "Post-processing-sneltoetsen",
+        "description": "Koppel sneltoetscombinaties aan prompts. De tag van 3 letters van elke rij verschijnt tijdens het dicteren boven de opname-overlay; klik erop om die prompt op de lopende opname toe te passen.",
+        "add": "Sneltoets toevoegen",
+        "record": "Sneltoets opnemen",
+        "unassigned": "Niet toegewezen",
+        "tag": "Tag van 3 letters",
+        "show": "Deze tag boven de opname-overlay tonen",
+        "hide": "Deze tag boven de opname-overlay verbergen",
+        "remove": "Deze sneltoets verwijderen (de prompt blijft behouden)",
+        "clear": "Toetsencombinatie wissen",
+        "empty": "Nog geen sneltoets. Voeg er een toe om tijdens het dicteren een prompt toe te passen."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Provider",
           "description": "Selecteer een OpenAI- of Anthropic-compatibele provider."
+        },
+        "customProviders": {
+          "add": "Toevoegen",
+          "name": "Providernaam",
+          "nameDescription": "Wordt weergegeven in de providerlijst.",
+          "namePlaceholder": "Providernaam"
         },
         "apiFormat": {
           "title": "API-indeling",
@@ -900,6 +926,16 @@
           "details": "Handy's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Het adres van je MoaWee-server, hetzelfde als op de pagina Modellen. MoaWee kan de nabewerking doen, ook als het dicteren op deze computer blijft.",
+      "postProcessHint": "MoaWee beheert het geheugen: afhankelijk van het geheugen van de server (4 GB op een Orange Pi) laadt en ontlaadt het modellen wanneer nodig, en sommige opties zijn niet beschikbaar. PLaMo vertaalt alleen; grotere modellen kunnen ook herformuleren.",
+      "description": "Transcribeer op een externe MoaWee-server in plaats van op deze computer.",
+      "streaming": {
+        "title": "Realtime streaming",
+        "description": "Stuurt de audio in korte stukken naar de server terwijl je spreekt, zodat het transcriberen begint voordat je klaar bent. Uitgeschakeld wordt de hele opname aan het einde verstuurd."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
-    "transcriptionFailedTitle": "Transcriptie mislukt"
+    "transcriptionFailedTitle": "Transcriptie mislukt",
+    "serverOutOfMemoryTitle": "Servergeheugen vol",
+    "serverOutOfMemory": "De MoaWee-server heeft niet genoeg geheugen om dit model te laden. Kies een kleiner model.",
+    "postProcessOutOfMemory": "De MoaWee-server heeft niet genoeg geheugen voor dit model, dus de transcriptie is ongewijzigd geplakt. Kies een kleiner model."
   },
   "notices": {
     "errorOne": "{{n}} fout",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transcriberen...",
     "processing": "Verwerken...",
-    "loadingModel": "Model laden..."
+    "loadingModel": "Model laden...",
+    "scrollTagsLeft": "Tags naar links scrollen",
+    "scrollTagsRight": "Tags naar rechts scrollen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

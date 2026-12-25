@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}}-Einstellungen"
+      "title": "{{model}}-Einstellungen",
+      "cleanTranscript": {
+        "label": "Bereinigtes Transkript",
+        "description": "Entfernt beim Transkribieren Füllwörter, Wortwiederholungen und abgebrochene Satzanfänge."
+      }
     },
     "general": {
       "title": "Allgemein",
@@ -395,6 +399,7 @@
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
       "sections": {
+        "server": "Auf deinem Server",
         "yours": "Auf diesem Computer",
         "fits": "Für deine Sprachen",
         "untested": "Ungetestet"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Neu scannen",
         "tooltip": "Erneut nach Modellen scannen, die außerhalb von Handy zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
-      }
+      },
+      "transcriptionTitle": "Modell für die Transkription",
+      "postProcessingTitle": "Modell für die Nachbearbeitung"
     },
     "languages": {
       "title": "Sprachen"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Tastenkürzel"
       },
+      "bindings": {
+        "title": "Post-Processing-Kürzel",
+        "description": "Verknüpfen Sie Tastenkombinationen mit Prompts. Das 3-Buchstaben-Tag jeder Zeile erscheint beim Diktieren über dem Aufnahme-Overlay — ein Klick wendet diesen Prompt auf die laufende Aufnahme an.",
+        "add": "Kürzel hinzufügen",
+        "record": "Kürzel aufnehmen",
+        "unassigned": "Nicht zugewiesen",
+        "tag": "3-Buchstaben-Tag",
+        "show": "Dieses Tag über dem Aufnahme-Overlay anzeigen",
+        "hide": "Dieses Tag über dem Aufnahme-Overlay ausblenden",
+        "remove": "Dieses Kürzel entfernen (der Prompt bleibt erhalten)",
+        "clear": "Tastenkombination löschen",
+        "empty": "Noch kein Kürzel. Fügen Sie eines hinzu, um beim Diktieren einen Prompt anzuwenden."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Anbieter",
           "description": "Wähle einen OpenAI- oder Anthropic-kompatiblen Anbieter."
+        },
+        "customProviders": {
+          "add": "Hinzufügen",
+          "name": "Anbietername",
+          "nameDescription": "Wird in der Anbieterliste angezeigt.",
+          "namePlaceholder": "Anbietername"
         },
         "apiFormat": {
           "title": "API-Format",
@@ -900,6 +926,16 @@
           "details": "Handy verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Die Adresse deines MoaWee-Servers, dieselbe wie auf der Seite Modelle. MoaWee kann die Nachbearbeitung übernehmen, auch wenn das Diktieren auf diesem Computer bleibt.",
+      "postProcessHint": "MoaWee verwaltet den Speicher: Je nach Arbeitsspeicher des Servers (4 GB auf einem Orange Pi) lädt und entlädt es Modelle bei Bedarf, und manche Optionen sind nicht verfügbar. PLaMo übersetzt nur; größere Modelle können auch umformulieren.",
+      "description": "Auf einem entfernten MoaWee-Server statt auf diesem Computer transkribieren.",
+      "streaming": {
+        "title": "Echtzeit-Streaming",
+        "description": "Sendet das Audio in kurzen Abschnitten an den Server, während du sprichst, damit die Transkription beginnt, bevor du fertig bist. Ausgeschaltet wird die ganze Aufnahme am Ende gesendet."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
-    "transcriptionFailedTitle": "Transkription fehlgeschlagen"
+    "transcriptionFailedTitle": "Transkription fehlgeschlagen",
+    "serverOutOfMemoryTitle": "Serverspeicher voll",
+    "serverOutOfMemory": "Der MoaWee-Server hat nicht genug Speicher, um dieses Modell zu laden. Wähle ein kleineres Modell.",
+    "postProcessOutOfMemory": "Der MoaWee-Server hat nicht genug Speicher für dieses Modell, daher wurde die Transkription unverändert eingefügt. Wähle ein kleineres Modell."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transkribiere...",
     "processing": "Verarbeite...",
-    "loadingModel": "Modell wird geladen..."
+    "loadingModel": "Modell wird geladen...",
+    "scrollTagsLeft": "Tags nach links scrollen",
+    "scrollTagsRight": "Tags nach rechts scrollen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

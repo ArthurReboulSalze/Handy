@@ -93,6 +93,14 @@ async changeTranslateToEnglishSetting(enabled: boolean) : Promise<Result<null, s
     else return { status: "error", error: e  as any };
 }
 },
+async changeCleanTranscriptSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_clean_transcript_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeSelectedLanguageSetting(language: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_selected_language_setting", { language }) };
@@ -296,6 +304,45 @@ async setPostProcessProvider(providerId: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Add a user-defined custom provider instance (a `custom_*` id): a fresh
+ * OpenAI-compatible endpoint the user can rename, point at any base URL, and
+ * select like any built-in. Returns the new provider.
+ */
+async addPostProcessCustomProvider(label: string) : Promise<Result<PostProcessProvider, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_post_process_custom_provider", { label }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Rename a custom provider (the built-in `custom` slot included). Built-in
+ * provider labels are fixed.
+ */
+async setPostProcessProviderLabel(providerId: string, label: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_post_process_provider_label", { providerId, label }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Delete a user-added `custom_*` provider instance along with its stored API
+ * key and model. The built-in `custom` slot cannot be deleted (it is part of
+ * the defaults and would come back on the next load); if the deleted provider
+ * was the active one, the active provider falls back to it.
+ */
+async deletePostProcessCustomProvider(providerId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_post_process_custom_provider", { providerId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -331,6 +378,39 @@ async deletePostProcessPrompt(id: string) : Promise<Result<null, string>> {
 async setPostProcessSelectedPrompt(id: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_post_process_selected_prompt", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replace the whole post-processing binding list: persist it and resync the
+ * registered shortcuts with a surgical diff. Rows whose combination is
+ * unchanged keep their registration untouched, so one misbehaving combination
+ * can never take an unrelated list edit down with it: only dropped rows and
+ * old combinations of re-bound rows are unregistered, and only new or changed
+ * combinations are registered. Returns the effective rows so the frontend can
+ * adopt them. On a failure the rows unregistered by this call are restored and
+ * the error is returned, mirroring `change_binding`.
+ */
+async setPostProcessBindings(bindings: PostProcessBinding[]) : Promise<Result<PostProcessBinding[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_post_process_bindings", { bindings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Chip click from the recording overlay. A click hands the take to that row
+ * and keeps it active for every following dictation
+ * (`post_process_active_binding_id`), until the same chip is clicked again.
+ * Fails when nothing is being recorded, so a stale chip click can never
+ * influence a later take.
+ */
+async setRecordingPostProcessPrompt(bindingId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_recording_post_process_prompt", { bindingId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -617,6 +697,18 @@ async getLogDirPath() : Promise<Result<string, string>> {
 async setLogLevel(level: LogLevel) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_log_level", { level }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One command for the MoaWee server settings: they are a small group
+ * with no per-setting behaviour, so a keyed updater keeps the store simple.
+ */
+async changeOrangePiSetting(key: string, value: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_orange_pi_setting", { key, value }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1029,10 +1121,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 }
 },
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -1066,6 +1156,7 @@ async dismissOverlayNotice() : Promise<void> {
 export const events = __makeEvents__<{
 historyUpdatePayload: HistoryUpdatePayload,
 noticesChanged: NoticesChanged,
+postProcessSelectionEvent: PostProcessSelectionEvent,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
@@ -1074,6 +1165,7 @@ transcriptionJob: TranscriptionJob
 }>({
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
+postProcessSelectionEvent: "post-process-selection-event",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
@@ -1127,12 +1219,52 @@ whats_new_last_seen_version?: string; selected_model?: string; onboarding_comple
  * Which input channel to use on the selected microphone device.
  * None means "average all channels" (original behavior).
  */
-selected_channel?: number | null; clamshell_microphone?: string | null; selected_output_device?: string | null; translate_to_english?: boolean; selected_language?: string; 
+selected_channel?: number | null; clamshell_microphone?: string | null; selected_output_device?: string | null; translate_to_english?: boolean; 
+/**
+ * Ask models that can (Cohere Transcribe 2) for a clean transcript, with
+ * fillers, repetitions and false starts removed.
+ */
+clean_transcript?: boolean; 
+/**
+ * Route transcription to the Orange Pi pipeline endpoint instead of the
+ * local engine. Overrides the locally selected model while on.
+ */
+remote_transcription_enabled?: boolean; 
+/**
+ * Stream dictation to the Orange Pi in pause-delimited chunks while
+ * speaking, instead of one upload at the end. Off keeps the proven
+ * whole-recording upload.
+ */
+remote_streaming_enabled?: boolean; 
+/**
+ * Base URL of the Orange Pi transcription service (the pipeline endpoint
+ * lives at `{base}/v1/pipeline`).
+ */
+remote_transcription_base_url?: string; selected_language?: string; 
 /**
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; 
+/**
+ * Set once the PLaMo example prompt has reached this store, so deleting it
+ * sticks. The field default (false) marks a store that predates it.
+ */
+plamo_example_added?: boolean; 
+/**
+ * Shortcut list for post-processing: each row binds a key combination to
+ * a prompt and carries the overlay tag. Replaces the pre-migration single
+ * `transcribe_with_post_process` binding — `apply_settings_migrations`
+ * folds that binding and the selected prompt into the first row.
+ */
+post_process_bindings?: PostProcessBinding[]; 
+/**
+ * The binding row activated from the recording overlay's tag chips, if
+ * any. Clicking a chip selects it and every dictation is post-processed
+ * with that row's prompt until the chip is clicked again (or another one
+ * is picked) — bindings are not required for this to work.
+ */
+post_process_active_binding_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1308,7 +1440,7 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
-export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
+export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; supports_transcript_style: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
  * Where a model comes from and how Handy obtains it — the routing discriminant
@@ -1343,7 +1475,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "ServerOutOfMemory" | "PostProcessOutOfMemory"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -1392,7 +1524,54 @@ export type PostProcessApiFormat =
  * Anthropic Messages (`/messages`)
  */
 "anthropic"
+/**
+ * One row of the post-processing shortcut list: a key combination bound to a
+ * prompt, plus the 3-letter tag shown above the recording overlay. Rows are
+ * registered dynamically; prompts are shared, so removing a row never
+ * deletes a prompt.
+ */
+export type PostProcessBinding = { 
+/**
+ * Unique, stable id (`post_process_binding_*`) used as the shortcut's
+ * binding id at registration time.
+ */
+id: string; 
+/**
+ * Key combination (e.g. `"ctrl+9"`). Empty means "not bound yet": the row
+ * stays editable but is never registered as a global shortcut.
+ */
+binding: string; 
+/**
+ * The prompt applied to transcriptions started by this row.
+ */
+prompt_id: string; 
+/**
+ * Up to 3 characters shown on the overlay chip. Empty hides the chip.
+ */
+tag: string; 
+/**
+ * Whether the chip is visible above the recording overlay. The shortcut
+ * keeps working either way; this only controls the on-screen tag.
+ */
+show_in_overlay?: boolean }
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
+/**
+ * What the overlay's post-processing chips must mark. Emitted when a take
+ * starts and whenever a chip is clicked. The two markers are independent, so
+ * one chip can carry both: the row activated with the mouse is always
+ * underlined, and the row whose key binding drives the take is overlined.
+ */
+export type PostProcessSelectionEvent = { 
+/**
+ * The row whose key binding drives this take, if any. None as soon as a
+ * chip is clicked: the mouse then drives the take instead.
+ */
+binding_id: string | null; 
+/**
+ * The row the user activated with the mouse, if any. It stays for the
+ * following dictations until its chip is clicked again.
+ */
+persistent_id: string | null }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */

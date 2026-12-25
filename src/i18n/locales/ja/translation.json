@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}} の設定"
+      "title": "{{model}} の設定",
+      "cleanTranscript": {
+        "label": "クリーンな文字起こし",
+        "description": "文字起こしの際に、フィラー語、繰り返された語、言い直しを削除します。"
+      }
     },
     "general": {
       "title": "一般",
@@ -395,6 +399,7 @@
       "title": "モデル",
       "changeLanguages": "言語を変更",
       "sections": {
+        "server": "自分のサーバー",
         "yours": "このコンピューター上",
         "fits": "選んだ言語向け",
         "untested": "未テスト"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "再スキャン",
         "tooltip": "Handy を使わずに models フォルダーまたは Hugging Face キャッシュに追加されたモデルを再スキャンします"
-      }
+      },
+      "transcriptionTitle": "文字起こし用モデル",
+      "postProcessingTitle": "後処理用モデル"
     },
     "languages": {
       "title": "言語"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "ショートカット"
       },
+      "bindings": {
+        "title": "後処理のショートカット",
+        "description": "キーの組み合わせをプロンプトに割り当てます。ディクテーション中、各行の3文字タグが録音オーバーレイの上に表示されます。クリックすると、そのプロンプトが録音中の音声に適用されます。",
+        "add": "ショートカットを追加",
+        "record": "ショートカットを記録",
+        "unassigned": "未割り当て",
+        "tag": "3文字のタグ",
+        "show": "このタグを録音オーバーレイの上に表示",
+        "hide": "このタグを録音オーバーレイの上に隠す",
+        "remove": "このショートカットを削除（プロンプトは保持されます）",
+        "clear": "キーの組み合わせを削除",
+        "empty": "ショートカットがまだありません。追加すると、ディクテーション中にプロンプトを適用できます。"
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "プロバイダー",
           "description": "OpenAI 互換または Anthropic 互換のプロバイダーを選択。"
+        },
+        "customProviders": {
+          "add": "追加",
+          "name": "プロバイダー名",
+          "nameDescription": "プロバイダー一覧に表示されます。",
+          "namePlaceholder": "プロバイダー名"
         },
         "apiFormat": {
           "title": "API 形式",
@@ -900,6 +926,16 @@
           "details": "Handy のローカルの音声からテキストへの文字起こしは transcribe.cpp と ggml を基盤としています。Georgi Gerganov 氏と貢献者の皆様の素晴らしい仕事に感謝します。"
         }
       }
+    },
+    "moawee": {
+      "server": "サーバー",
+      "serverDescription": "MoaWee サーバーのアドレスです。モデルページと同じものです。音声入力をこのパソコンで行う場合でも、MoaWee で後処理ができます。",
+      "postProcessHint": "MoaWee はメモリを管理します。サーバーのメモリ量（Orange Pi では 4 GB）に応じて必要なときにモデルを読み込み・解放し、一部の選択肢は利用できません。PLaMo は翻訳専用です。より大きなモデルは言い換えもできます。",
+      "description": "このパソコンの代わりにリモートの MoaWee サーバーで文字起こしします。",
+      "streaming": {
+        "title": "リアルタイムストリーミング",
+        "description": "話している間、音声を短い区切りでサーバーに送り、話し終える前に文字起こしを始めます。オフの場合は、録音全体を最後に送ります。"
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "後処理なしで文字起こししました",
     "filePostProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま保存しました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
-    "transcriptionFailedTitle": "文字起こしに失敗しました"
+    "transcriptionFailedTitle": "文字起こしに失敗しました",
+    "serverOutOfMemoryTitle": "サーバーのメモリ不足",
+    "serverOutOfMemory": "MoaWee サーバーにはこのモデルを読み込むメモリがありません。小さいモデルを選んでください。",
+    "postProcessOutOfMemory": "MoaWee サーバーにはこのモデル用のメモリがないため、文字起こしをそのまま貼り付けました。小さいモデルを選んでください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "文字起こし中…",
     "processing": "処理中…",
-    "loadingModel": "モデルを読み込み中…"
+    "loadingModel": "モデルを読み込み中…",
+    "scrollTagsLeft": "タグを左へスクロール",
+    "scrollTagsRight": "タグを右へスクロール"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

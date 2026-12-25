@@ -16,7 +16,8 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = React.memo(
         selectedValue={value}
         onSelect={onChange}
         disabled={disabled}
-        className="flex-1"
+        // Provider names are short: narrower than the dropdown's default.
+        className="w-44 [&>button]:min-w-0"
       />
     );
   },

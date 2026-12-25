@@ -23,7 +23,7 @@ use specta::Type;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -104,10 +104,116 @@ const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// client only bounds connecting, so an endpoint that accepts the request and
 /// never answers would otherwise hold the dictation until a proxy gives up.
 const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
+/// MoaWee may first have to load the model asked for, up to two minutes for
+/// its biggest; its gateway gives up loading after three.
+const MOAWEE_POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(200);
+
+/// The deadline for post-processing with this provider.
+fn post_process_timeout(provider_id: &str) -> Duration {
+    if provider_id == crate::settings::MOAWEE_PROVIDER_ID {
+        MOAWEE_POST_PROCESS_TIMEOUT
+    } else {
+        POST_PROCESS_TIMEOUT
+    }
+}
 
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
 static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
+
+/// Post-processing selection of the in-flight recording. Rebuilt when a take
+/// starts and changed by overlay chip clicks; consumed when the recording
+/// stops, so a selection can never leak into the next take.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SessionPostProcess {
+    /// Nothing drives the take: a plain binding with no chip activated.
+    Unset,
+    /// A post-processing binding row started the take.
+    KeyBinding(String),
+    /// A row drives the take because it was activated with the mouse, before
+    /// the take or by a click during it.
+    Mouse(String),
+    /// The driving row's chip was clicked again: no post-processing for this
+    /// take, whatever started it.
+    Off,
+}
+
+static SESSION_POST_PROCESS: Mutex<SessionPostProcess> = Mutex::new(SessionPostProcess::Unset);
+
+fn lock_session_post_process() -> std::sync::MutexGuard<'static, SessionPostProcess> {
+    SESSION_POST_PROCESS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+/// Seed the in-flight take's selection (see `TranscribeAction::start`).
+fn set_session_post_process(selection: SessionPostProcess) {
+    *lock_session_post_process() = selection;
+}
+
+/// Apply an overlay chip click to the in-flight take: the row that already
+/// drives the take is switched off; any other row takes the take over.
+/// Returns whether the click switched post-processing off.
+pub fn click_session_post_process(binding_id: &str) -> bool {
+    let mut selection = lock_session_post_process();
+    let turned_off = matches!(
+        &*selection,
+        SessionPostProcess::KeyBinding(id) | SessionPostProcess::Mouse(id) if id == binding_id
+    );
+    *selection = if turned_off {
+        SessionPostProcess::Off
+    } else {
+        SessionPostProcess::Mouse(binding_id.to_string())
+    };
+    turned_off
+}
+
+/// Consume the in-flight take's selection into what the transcription
+/// pipeline needs: whether to post-process at all, and the prompt id to use
+/// instead of the globally selected one. With no selection, `binding_post_process`
+/// decides (the CLI/signal trigger still post-processes). A row that no longer
+/// exists by the time the recording stops post-processes with nothing, rather
+/// than fall back to the globally selected prompt.
+fn take_session_post_process(
+    settings: &AppSettings,
+    binding_post_process: bool,
+) -> (bool, Option<String>) {
+    let selection = std::mem::replace(&mut *lock_session_post_process(), SessionPostProcess::Unset);
+    match selection {
+        SessionPostProcess::KeyBinding(id) | SessionPostProcess::Mouse(id) => {
+            let prompt_id = settings
+                .post_process_bindings
+                .iter()
+                .find(|row| row.id == id)
+                .map(|row| row.prompt_id.clone());
+            (prompt_id.is_some(), prompt_id)
+        }
+        SessionPostProcess::Off => (false, None),
+        SessionPostProcess::Unset => (binding_post_process, None),
+    }
+}
+
+/// What the overlay's post-processing chips must mark. Emitted when a take
+/// starts and whenever a chip is clicked. The two markers are independent, so
+/// one chip can carry both: the row activated with the mouse is always
+/// underlined, and the row whose key binding drives the take is overlined.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct PostProcessSelectionEvent {
+    /// The row whose key binding drives this take, if any. None as soon as a
+    /// chip is clicked: the mouse then drives the take instead.
+    pub binding_id: Option<String>,
+    /// The row the user activated with the mouse, if any. It stays for the
+    /// following dictations until its chip is clicked again.
+    pub persistent_id: Option<String>,
+}
+
+/// Shared action for the dynamically registered post-processing shortcut rows
+/// (`post_process_binding_*` ids from `AppSettings::post_process_bindings`).
+/// They behave exactly like the retired single `transcribe_with_post_process`
+/// binding, but seed the session with their own prompt.
+pub fn post_process_binding_action() -> Arc<dyn ShortcutAction> {
+    Arc::new(TranscribeAction { post_process: true })
+}
 
 /// Drop guard that finishes the transcription pipeline, including immediate
 /// model unloading on early exits.
@@ -155,6 +261,17 @@ fn strip_think_block(s: &str) -> &str {
         }
     }
     s
+}
+
+/// PLaMo sometimes echoes its whole PFML3 prompt before the translation.
+/// Keep only what follows the last prompt marker, so the result is the
+/// translation alone.
+fn strip_plamo_echo(content: &str) -> String {
+    const MARKER: &str = "<|plamo:msg|>";
+    match content.rfind(MARKER) {
+        Some(i) => content[i + MARKER.len()..].trim().to_string(),
+        None => content.trim().to_string(),
+    }
 }
 
 /// Build a system prompt from the user's prompt template.
@@ -216,10 +333,41 @@ enum PostProcessOutcome {
     /// The user asked for it, but it couldn't run or produced nothing, so the
     /// transcript goes out as it is.
     Failed,
+    /// Like `Failed`, with the provider's own reason, worth showing: MoaWee
+    /// refusing a model that would not fit in its memory, for instance.
+    Refused(String),
+    /// MoaWee refused to load the model for lack of memory.
+    OutOfMemory,
+}
+
+/// The reason in a MoaWee error answer, `{"error": {"message": ...}}`, which
+/// `llm_client` quotes after the status.
+fn moawee_refusal(error: &str) -> Option<String> {
+    let body: serde_json::Value = serde_json::from_str(&error[error.find('{')?..]).ok()?;
+    body.get("error")?
+        .get("message")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// The notice a failed transcription earns: a full MoaWee server is explained
+/// in the user's language, anything else quotes the error.
+pub(crate) fn transcription_failure_notice(
+    error: &anyhow::Error,
+    otherwise: NoticeCode,
+    source: NoticeSource,
+) -> Notice {
+    match error.downcast_ref::<crate::pi_pipeline::PipelineError>() {
+        Some(crate::pi_pipeline::PipelineError::OutOfMemory(_)) => {
+            Notice::new(NoticeCode::ServerOutOfMemory, source)
+        }
+        _ => Notice::new(otherwise, source).with_detail(error.to_string()),
+    }
 }
 
 async fn post_process_transcription(
     settings: &AppSettings,
+    prompt: &str,
     transcription: &str,
 ) -> PostProcessOutcome {
     if is_blank_transcription(transcription) {
@@ -249,29 +397,6 @@ async fn post_process_transcription(
         return PostProcessOutcome::Failed;
     }
 
-    let selected_prompt_id = match &settings.post_process_selected_prompt_id {
-        Some(id) => id.clone(),
-        None => {
-            debug!("Post-processing skipped because no prompt is selected");
-            return PostProcessOutcome::Failed;
-        }
-    };
-
-    let prompt = match settings
-        .post_process_prompts
-        .iter()
-        .find(|prompt| prompt.id == selected_prompt_id)
-    {
-        Some(prompt) => prompt.prompt.clone(),
-        None => {
-            debug!(
-                "Post-processing skipped because prompt '{}' was not found",
-                selected_prompt_id
-            );
-            return PostProcessOutcome::Failed;
-        }
-    };
-
     if prompt.trim().is_empty() {
         debug!("Post-processing skipped because the selected prompt is empty");
         return PostProcessOutcome::Failed;
@@ -291,12 +416,15 @@ async fn post_process_transcription(
     // Ask these providers to skip reasoning/thinking — post-processing rarely
     // benefits from it and it adds seconds of latency. llm_client picks the
     // field the endpoint understands and retries without it if rejected.
-    let disable_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
+    // Custom covers the built-in slot and every user-added custom_* instance,
+    // so a renamed/duplicated endpoint keeps the same behavior.
+    let disable_reasoning =
+        crate::settings::is_custom_provider_id(&provider.id) || provider.id == "openrouter";
 
     if provider.supports_structured_output {
         debug!("Using structured outputs for provider '{}'", provider.id);
 
-        let system_prompt = build_system_prompt(&prompt);
+        let system_prompt = build_system_prompt(prompt);
         let user_content = transcription.to_string();
 
         // Handle Apple Intelligence separately since it uses native Swift APIs
@@ -425,6 +553,11 @@ async fn post_process_transcription(
     {
         Ok(Some(content)) => {
             let content = strip_invisible_chars(strip_think_block(&content));
+            let content = if provider.id == crate::settings::MOAWEE_PROVIDER_ID {
+                strip_plamo_echo(&content)
+            } else {
+                content
+            };
             debug!(
                 "LLM post-processing succeeded for provider '{}'. Output length: {} chars",
                 provider.id,
@@ -442,6 +575,16 @@ async fn post_process_transcription(
                 provider.id,
                 e
             );
+            if provider.id == crate::settings::MOAWEE_PROVIDER_ID {
+                if e.find('{')
+                    .is_some_and(|start| crate::pi_pipeline::is_out_of_memory(&e[start..]))
+                {
+                    return PostProcessOutcome::OutOfMemory;
+                }
+                if let Some(reason) = moawee_refusal(&e) {
+                    return PostProcessOutcome::Refused(reason);
+                }
+            }
             PostProcessOutcome::Failed
         }
     }
@@ -453,54 +596,75 @@ pub(crate) struct ProcessedTranscription {
     pub post_process_prompt: Option<String>,
     /// `final_text` is the bare transcript because post-processing failed.
     pub post_process_failed: bool,
+    /// Why, when the provider said.
+    pub post_process_failure: Option<String>,
+    /// MoaWee had no room left for the post-processing model.
+    pub post_process_out_of_memory: bool,
 }
 
 pub(crate) async fn process_transcription_output(
     app: &AppHandle,
     transcription: &str,
     post_process: bool,
+    prompt_override: Option<String>,
 ) -> ProcessedTranscription {
     let settings = get_settings(app);
     let mut final_text = transcription.to_string();
     let mut post_processed_text: Option<String> = None;
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_failed = false;
+    let mut post_process_failure: Option<String> = None;
+    let mut post_process_out_of_memory = false;
 
     if post_process {
         // A reply that's blank once cleaned is no better than none.
-        let outcome = match tokio::time::timeout(
-            POST_PROCESS_TIMEOUT,
-            post_process_transcription(&settings, &final_text),
-        )
-        .await
-        {
-            Ok(PostProcessOutcome::Done(text)) => non_blank_post_processed_text(text)
-                .map_or(PostProcessOutcome::Failed, PostProcessOutcome::Done),
-            Ok(outcome) => outcome,
-            Err(_) => {
-                warn!(
-                    "Post-processing timed out after {:?}; pasting the original transcription",
-                    POST_PROCESS_TIMEOUT
-                );
-                PostProcessOutcome::Failed
+        let selected_prompt = settings.resolve_post_process_prompt(prompt_override.as_deref());
+        let prompt_text = selected_prompt
+            .as_ref()
+            .map(|prompt| prompt.prompt.clone())
+            .unwrap_or_default();
+        let deadline = post_process_timeout(&settings.post_process_provider_id);
+        let outcome = if selected_prompt.is_some() {
+            match tokio::time::timeout(
+                deadline,
+                post_process_transcription(&settings, &prompt_text, &final_text),
+            )
+            .await
+            {
+                Ok(PostProcessOutcome::Done(text)) => non_blank_post_processed_text(text)
+                    .map_or(PostProcessOutcome::Failed, PostProcessOutcome::Done),
+                Ok(outcome) => outcome,
+                Err(_) => {
+                    warn!(
+                        "Post-processing timed out after {:?}; pasting the original transcription",
+                        deadline
+                    );
+                    PostProcessOutcome::Failed
+                }
             }
+        } else {
+            PostProcessOutcome::Failed
         };
         match outcome {
             PostProcessOutcome::Skipped => {}
             PostProcessOutcome::Failed => post_process_failed = true,
+            PostProcessOutcome::Refused(reason) => {
+                post_process_failed = true;
+                post_process_failure = Some(reason);
+            }
+            PostProcessOutcome::OutOfMemory => {
+                post_process_failed = true;
+                post_process_out_of_memory = true;
+                // The notice says why; the model's name is all it needs.
+                post_process_failure = settings
+                    .post_process_models
+                    .get(crate::settings::MOAWEE_PROVIDER_ID)
+                    .cloned();
+            }
             PostProcessOutcome::Done(processed_text) => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
-
-                if let Some(prompt_id) = &settings.post_process_selected_prompt_id {
-                    if let Some(prompt) = settings
-                        .post_process_prompts
-                        .iter()
-                        .find(|prompt| &prompt.id == prompt_id)
-                    {
-                        post_process_prompt = Some(prompt.prompt.clone());
-                    }
-                }
+                post_process_prompt = Some(prompt_text.clone());
             }
         }
     }
@@ -510,6 +674,8 @@ pub(crate) async fn process_transcription_output(
         post_processed_text,
         post_process_prompt,
         post_process_failed,
+        post_process_failure,
+        post_process_out_of_memory,
     }
 }
 
@@ -525,8 +691,11 @@ impl ShortcutAction for TranscribeAction {
         // Load ASR model and VAD model in parallel
         let kickoff_started = Instant::now();
         // An empty selection has nothing to load; the check below says so.
-        let selected_model = get_settings(app).selected_model;
-        let load_started = !selected_model.is_empty() && tm.initiate_model_load(true);
+        let settings = get_settings(app);
+        let selected_model = settings.selected_model;
+        let load_started = !settings.remote_transcription_enabled
+            && !selected_model.is_empty()
+            && tm.initiate_model_load(true);
         let rm_clone = Arc::clone(&rm);
         std::thread::spawn(move || {
             if let Err(e) = rm_clone.preload_vad() {
@@ -537,7 +706,8 @@ impl ShortcutAction for TranscribeAction {
 
         // Don't open the mic if nothing can transcribe the recording. A load
         // started above reports its own failure; one already running doesn't.
-        if !tm.is_model_loaded() {
+        // MoaWee transcribes on its own machine and needs no model here.
+        if !settings.remote_transcription_enabled && !tm.is_model_loaded() {
             if selected_model.is_empty() {
                 warn!("Not starting recording: no model is selected");
                 tm.raise_no_model_selected();
@@ -557,6 +727,7 @@ impl ShortcutAction for TranscribeAction {
 
         let binding_id = binding_id.to_string();
         RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+
         let tray_started = Instant::now();
         set_tray_state(app, TrayIconState::Recording);
         let tray_elapsed = tray_started.elapsed();
@@ -566,6 +737,36 @@ impl ShortcutAction for TranscribeAction {
         let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
 
+        // Seed the take's post-processing selection. A post-processing binding
+        // starts on its own row; any other binding starts on the row the user
+        // activated from the overlay chips, if any (a chip can also switch it
+        // mid-recording). That mouse pick survives the take, so the next
+        // dictation started without a binding goes back to it. Rebuilt on every
+        // start, so a stale selection from an earlier take can never leak
+        // through. Shares the settings read above to keep it off the
+        // keypress->capture path.
+        let is_key_binding = binding_id.starts_with(crate::settings::POST_PROCESS_BINDING_PREFIX);
+        let mouse_pick = if settings.post_process_enabled {
+            settings.post_process_active_binding_id.clone()
+        } else {
+            None
+        };
+        set_session_post_process(if !settings.post_process_enabled {
+            SessionPostProcess::Unset
+        } else if is_key_binding {
+            SessionPostProcess::KeyBinding(binding_id.clone())
+        } else {
+            mouse_pick
+                .clone()
+                .map_or(SessionPostProcess::Unset, SessionPostProcess::Mouse)
+        });
+        let _ = PostProcessSelectionEvent {
+            binding_id: (settings.post_process_enabled && is_key_binding)
+                .then(|| binding_id.clone()),
+            persistent_id: mouse_pick,
+        }
+        .emit(app);
+
         let selected_model_info = app
             .state::<Arc<ModelManager>>()
             .get_model_info(&settings.selected_model);
@@ -573,10 +774,16 @@ impl ShortcutAction for TranscribeAction {
         // Use the app-facing model capability as the single pre-recording source
         // for live streaming decisions. Unknown support is represented as false
         // until the model registry is updated by discovery or runtime load.
-        let model_supports_streaming = selected_model_info
-            .as_ref()
-            .map(|m| m.supports_streaming)
-            .unwrap_or(false);
+        // MoaWee takes the selected model's place, and streams if it has
+        // sessions.
+        let model_supports_streaming = if settings.remote_transcription_enabled {
+            settings.remote_streaming_enabled && tm.has_remote_sessions()
+        } else {
+            selected_model_info
+                .as_ref()
+                .map(|m| m.supports_streaming)
+                .unwrap_or(false)
+        };
         let vad_policy = if !settings.vad_enabled {
             VadPolicy::Disabled
         } else if model_supports_streaming {
@@ -591,7 +798,15 @@ impl ShortcutAction for TranscribeAction {
             streaming: model_supports_streaming,
             long_form: false,
         };
-        if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
+        if settings.remote_transcription_enabled && settings.remote_streaming_enabled {
+            // Send the audio to the server while the person speaks, with a
+            // preview only when there is a window to show it in.
+            tm.start_remote_stream(
+                model_supports_streaming && settings.overlay_style == OverlayStyle::Live,
+            );
+        } else if !settings.remote_transcription_enabled
+            && live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None
+        {
             tm.start_stream();
         }
         let plan_elapsed = plan_started.elapsed();
@@ -735,8 +950,14 @@ impl ShortcutAction for TranscribeAction {
         // Play audio feedback for recording stop
         play_feedback_sound(app, SoundType::Stop);
 
-        let binding_id = binding_id.to_string(); // Clone binding_id for the async task
-        let post_process = self.post_process;
+        // Clone binding_id for the async task
+        let binding_id = binding_id.to_string();
+        // Consume the take's post-processing selection now: the overlay chips
+        // are gone once the recording ends, so this is the last moment it can
+        // change. A chip selection upgrades even a plain transcribe take; one
+        // switched off mid-take disables post-processing even for a binding row.
+        let (post_process, session_prompt_id) =
+            take_session_post_process(&get_settings(app), self.post_process);
         let cancel_generation = rm.cancel_generation();
 
         tauri::async_runtime::spawn(async move {
@@ -787,7 +1008,7 @@ impl ShortcutAction for TranscribeAction {
                     // otherwise a batch run of the samples. A cancel is surfaced
                     // as an error, so it never starts a batch run.
                     let transcription_time = Instant::now();
-                    let transcription_result = tm.transcribe_recording(samples);
+                    let transcription_result = tm.transcribe_recording(samples).await;
 
                     // Await WAV save and verify
                     let wav_saved = match wav_handle.await {
@@ -839,7 +1060,12 @@ impl ShortcutAction for TranscribeAction {
                                 }
                             }
                             let Some(processed) = complete_unless_cancelled(
-                                process_transcription_output(&ah, &transcription, post_process),
+                                process_transcription_output(
+                                    &ah,
+                                    &transcription,
+                                    post_process,
+                                    session_prompt_id,
+                                ),
                                 || rm.was_cancelled_since(cancel_generation),
                             )
                             .await
@@ -891,6 +1117,12 @@ impl ShortcutAction for TranscribeAction {
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
                                 let post_process_failed = processed.post_process_failed;
+                                let post_process_failure = processed.post_process_failure.clone();
+                                let post_process_code = if processed.post_process_out_of_memory {
+                                    NoticeCode::PostProcessOutOfMemory
+                                } else {
+                                    NoticeCode::PostProcessFailed
+                                };
                                 let rm_for_paste = Arc::clone(&rm);
                                 // Taken before the paste thread exists, and so
                                 // before the next session can start.
@@ -929,9 +1161,10 @@ impl ShortcutAction for TranscribeAction {
                                                     }
                                                     let notice = post_process_failed.then(|| {
                                                         Notice::new(
-                                                            NoticeCode::PostProcessFailed,
+                                                            post_process_code,
                                                             NoticeSource::Dictation,
                                                         )
+                                                        .with_detail(post_process_failure)
                                                     });
                                                     (TranscriptionOutcome::Typed, notice)
                                                 }
@@ -1002,11 +1235,11 @@ impl ShortcutAction for TranscribeAction {
                             error!("Transcription failed: {}", err);
                             notices::raise(
                                 &ah,
-                                Notice::new(
+                                transcription_failure_notice(
+                                    &err,
                                     NoticeCode::TranscriptionFailed,
                                     NoticeSource::Dictation,
-                                )
-                                .with_detail(err.to_string()),
+                                ),
                             );
                             // Save entry with empty text so user can retry
                             if wav_saved {
@@ -1113,9 +1346,10 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 #[cfg(test)]
 mod tests {
     use super::{
-        complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
-        post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,
-        strip_think_block, PostProcessOutcome,
+        click_session_post_process, complete_unless_cancelled, is_blank_transcription,
+        non_blank_post_processed_text, post_process_transcription, set_session_post_process,
+        should_use_streaming_overlay, strip_invisible_chars, strip_think_block,
+        take_session_post_process, PostProcessOutcome, SessionPostProcess,
     };
     use crate::settings::{get_default_settings, AppSettings, OverlayStyle};
     use std::future;
@@ -1164,7 +1398,62 @@ mod tests {
     }
 
     fn run_post_process(settings: &AppSettings, transcription: &str) -> PostProcessOutcome {
-        tauri::async_runtime::block_on(post_process_transcription(settings, transcription))
+        let prompt = settings
+            .resolve_post_process_prompt(None)
+            .expect("test settings always have a resolvable prompt")
+            .prompt
+            .clone();
+        tauri::async_runtime::block_on(post_process_transcription(settings, &prompt, transcription))
+    }
+
+    /// `SESSION_POST_PROCESS` is process-wide: this is the only test touching
+    /// it, and it runs its steps in order.
+    #[test]
+    fn overlay_chip_clicks_drive_the_take_of_a_post_processing_row() {
+        let mut settings = get_default_settings();
+        settings.post_process_bindings = ["a", "b"]
+            .map(|id| crate::settings::PostProcessBinding {
+                id: id.to_string(),
+                binding: String::new(),
+                prompt_id: format!("prompt-{id}"),
+                tag: id.to_uppercase(),
+                show_in_overlay: true,
+            })
+            .into();
+
+        // A key binding starts its take on its own row.
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert_eq!(
+            take_session_post_process(&settings, true),
+            (true, Some("prompt-b".into()))
+        );
+
+        // Clicking the driving chip switches the take off, even for a binding.
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert!(click_session_post_process("b"));
+        assert_eq!(take_session_post_process(&settings, true), (false, None));
+
+        // Clicking any other chip hands the mouse that row instead…
+        set_session_post_process(SessionPostProcess::KeyBinding("b".into()));
+        assert!(!click_session_post_process("a"));
+        assert_eq!(
+            take_session_post_process(&settings, true),
+            (true, Some("prompt-a".into()))
+        );
+        // …and it stays until that chip is clicked again.
+        set_session_post_process(SessionPostProcess::Mouse("a".into()));
+        assert!(click_session_post_process("a"));
+        assert_eq!(take_session_post_process(&settings, false), (false, None));
+
+        // With nothing selected, the binding's own behavior decides.
+        set_session_post_process(SessionPostProcess::Unset);
+        assert_eq!(take_session_post_process(&settings, true), (true, None));
+        set_session_post_process(SessionPostProcess::Unset);
+        assert_eq!(take_session_post_process(&settings, false), (false, None));
+
+        // A row removed mid-take post-processes with nothing.
+        set_session_post_process(SessionPostProcess::Mouse("gone".into()));
+        assert_eq!(take_session_post_process(&settings, true), (false, None));
     }
 
     #[test]
@@ -1198,6 +1487,19 @@ mod tests {
         assert_eq!(
             run_post_process(&post_process_settings(&url), "hello"),
             PostProcessOutcome::Failed
+        );
+    }
+
+    #[test]
+    fn a_moawee_refusal_keeps_its_reason() {
+        let error = r#"API request failed with status 503 Service Unavailable: {"error": {"message": "MoaWee n'a pas assez de mémoire", "type": "server_error", "code": "insufficient_memory"}}"#;
+        assert_eq!(
+            super::moawee_refusal(error),
+            Some("MoaWee n'a pas assez de mémoire".to_string())
+        );
+        assert_eq!(
+            super::moawee_refusal("API request failed with status 502: Bad Gateway"),
+            None
         );
     }
 

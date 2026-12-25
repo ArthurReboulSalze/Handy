@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "{{model}}-indstillinger"
+      "title": "{{model}}-indstillinger",
+      "cleanTranscript": {
+        "label": "Renset transskription",
+        "description": "Fjerner fyldord, gentagne ord og falske starter under transskriptionen."
+      }
     },
     "general": {
       "title": "Generelt",
@@ -395,6 +399,7 @@
       "title": "Modeller",
       "changeLanguages": "Skift sprog",
       "sections": {
+        "server": "På din server",
         "yours": "På denne computer",
         "fits": "Til dine sprog",
         "untested": "Ikke testet"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Søg igen",
         "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for Handy"
-      }
+      },
+      "transcriptionTitle": "Model til transskription",
+      "postProcessingTitle": "Model til efterbehandling"
     },
     "languages": {
       "title": "Sprog"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Genvejstast"
       },
+      "bindings": {
+        "title": "Post-processing-genveje",
+        "description": "Bind tastekombinationer til prompts. Hver rækkes 3-bogstavs-tag vises over optageoverlejringen, mens du dikterer — klik for at anvende det prompt på den igangværende optagelse.",
+        "add": "Tilføj en genvej",
+        "record": "Optag en genvej",
+        "unassigned": "Ikke tildelt",
+        "tag": "3-bogstavs-tag",
+        "show": "Vis dette tag over optageoverlejringen",
+        "hide": "Skjul dette tag over optageoverlejringen",
+        "remove": "Fjern denne genvej (prompten bevares)",
+        "clear": "Ryd tastekombinationen",
+        "empty": "Ingen genvej endnu. Tilføj en for at anvende et prompt under diktering."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Udbyder",
           "description": "Vælg en OpenAI- eller Anthropic-kompatibel udbyder."
+        },
+        "customProviders": {
+          "add": "Tilføj",
+          "name": "Udbydernavn",
+          "nameDescription": "Vises i udbyderlisten.",
+          "namePlaceholder": "Udbydernavn"
         },
         "apiFormat": {
           "title": "API-format",
@@ -900,6 +926,16 @@
           "details": "Handys lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Adressen på din MoaWee-server, den samme som på siden Modeller. MoaWee kan efterbehandle, selv når dikteringen bliver på denne computer.",
+      "postProcessHint": "MoaWee styrer hukommelsen: alt efter serverens hukommelse (4 GB på en Orange Pi) indlæser og fjerner den modeller efter behov, og nogle valg er ikke tilgængelige. PLaMo oversætter kun; større modeller kan også omformulere.",
+      "description": "Transskriber på en ekstern MoaWee-server i stedet for på denne computer.",
+      "streaming": {
+        "title": "Streaming i realtid",
+        "description": "Sender lyden til serveren i korte bidder, mens du taler, så transskriptionen starter, før du er færdig. Slået fra sendes hele optagelsen til sidst."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
-    "transcriptionFailedTitle": "Transskription mislykkedes"
+    "transcriptionFailedTitle": "Transskription mislykkedes",
+    "serverOutOfMemoryTitle": "Serverens hukommelse er fuld",
+    "serverOutOfMemory": "MoaWee-serveren har ikke hukommelse nok til at indlæse denne model. Vælg en mindre model.",
+    "postProcessOutOfMemory": "MoaWee-serveren har ikke hukommelse nok til denne model, så transskriptionen blev indsat, som den var. Vælg en mindre model."
   },
   "notices": {
     "errorOne": "{{n}} fejl",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
-    "loadingModel": "Indlæser model..."
+    "loadingModel": "Indlæser model...",
+    "scrollTagsLeft": "Rul tags til venstre",
+    "scrollTagsRight": "Rul tags til højre"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

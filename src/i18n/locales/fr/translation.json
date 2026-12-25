@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Paramètres de {{model}}"
+      "title": "Paramètres de {{model}}",
+      "cleanTranscript": {
+        "label": "Transcription épurée",
+        "description": "Supprime les mots de remplissage, les répétitions et les faux départs pendant la transcription."
+      }
     },
     "general": {
       "title": "Général",
@@ -395,6 +399,7 @@
       "title": "Modèles",
       "changeLanguages": "Modifier les langues",
       "sections": {
+        "server": "Sur votre serveur",
         "yours": "Sur cet ordinateur",
         "fits": "Pour vos langues",
         "untested": "Non testés"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Réanalyser",
         "tooltip": "Réanalyser pour détecter les modèles ajoutés au dossier des modèles ou au cache Hugging Face en dehors de Handy"
-      }
+      },
+      "transcriptionTitle": "Modèle pour la transcription",
+      "postProcessingTitle": "Modèle pour le post-traitement"
     },
     "languages": {
       "title": "Langues"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Raccourci clavier"
       },
+      "bindings": {
+        "title": "Raccourcis de post-traitement",
+        "description": "Associez des combinaisons de touches à des prompts. Le tag à 3 lettres de chaque ligne apparaît au-dessus de la fenêtre d'enregistrement pendant la dictée — cliquez dessus pour appliquer ce prompt à l'enregistrement en cours.",
+        "add": "Ajouter un raccourci",
+        "record": "Enregistrer un raccourci",
+        "unassigned": "Non assigné",
+        "tag": "Tag à 3 lettres",
+        "show": "Afficher ce tag au-dessus de la fenêtre d'enregistrement",
+        "hide": "Masquer ce tag au-dessus de la fenêtre d'enregistrement",
+        "remove": "Retirer ce raccourci (le prompt est conservé)",
+        "clear": "Effacer la combinaison de touches",
+        "empty": "Aucun raccourci. Ajoutez-en un pour appliquer un prompt pendant la dictée."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Fournisseur",
           "description": "Sélectionnez un fournisseur compatible OpenAI ou Anthropic."
+        },
+        "customProviders": {
+          "add": "Ajouter",
+          "name": "Nom du fournisseur",
+          "nameDescription": "Affiché dans la liste des fournisseurs.",
+          "namePlaceholder": "Nom du fournisseur"
         },
         "apiFormat": {
           "title": "Format d'API",
@@ -900,6 +926,16 @@
           "details": "Handy utilise ggml pour un traitement rapide et local de la parole en texte. Merci au travail incroyable de Georgi Gerganov et des contributeurs."
         }
       }
+    },
+    "moawee": {
+      "server": "Serveur",
+      "serverDescription": "L'adresse de ton serveur MoaWee, la même que sur la page Modèles. MoaWee peut faire le post-traitement même quand la dictée reste sur cet ordinateur.",
+      "postProcessHint": "MoaWee gère la mémoire : selon celle du serveur (4 Go sur un Orange Pi), il charge et décharge les modèles au besoin, et certaines options ne sont pas disponibles. PLaMo ne fait que traduire ; les modèles plus gros savent aussi reformuler.",
+      "description": "Transcrire sur un serveur MoaWee distant plutôt que sur cet ordinateur.",
+      "streaming": {
+        "title": "Streaming en temps réel",
+        "description": "Envoie l'audio au serveur par tranches courtes pendant que tu parles, pour qu'il commence à transcrire avant la fin. Désactivé, la dictée entière est envoyée à la fin."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
-    "transcriptionFailedTitle": "Échec de la transcription"
+    "transcriptionFailedTitle": "Échec de la transcription",
+    "serverOutOfMemoryTitle": "Mémoire du serveur pleine",
+    "serverOutOfMemory": "Le serveur MoaWee n'a pas assez de mémoire pour charger ce modèle. Choisis un modèle plus petit.",
+    "postProcessOutOfMemory": "Le serveur MoaWee n'a pas assez de mémoire pour ce modèle : la transcription a été collée telle quelle. Choisis un modèle plus petit."
   },
   "notices": {
     "errorOne": "{{n}} erreur",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Transcription...",
     "processing": "Traitement...",
-    "loadingModel": "Chargement du modèle..."
+    "loadingModel": "Chargement du modèle...",
+    "scrollTagsLeft": "Faire défiler les tags vers la gauche",
+    "scrollTagsRight": "Faire défiler les tags vers la droite"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

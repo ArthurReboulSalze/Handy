@@ -325,7 +325,11 @@
   },
   "settings": {
     "modelSettings": {
-      "title": "Nastavení {{model}}"
+      "title": "Nastavení {{model}}",
+      "cleanTranscript": {
+        "label": "Čistý přepis",
+        "description": "Při přepisu odstraňuje výplňová slova, opakovaná slova a nedokončené začátky vět."
+      }
     },
     "general": {
       "title": "Obecné",
@@ -395,6 +399,7 @@
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
       "sections": {
+        "server": "Na vašem serveru",
         "yours": "V tomto počítači",
         "fits": "Pro vaše jazyky",
         "untested": "Netestováno"
@@ -431,7 +436,9 @@
       "rescan": {
         "label": "Znovu prohledat",
         "tooltip": "Znovu prohledat modely přidané do složky modelů nebo mezipaměti Hugging Face mimo Handy"
-      }
+      },
+      "transcriptionTitle": "Model pro přepis",
+      "postProcessingTitle": "Model pro následné zpracování"
     },
     "languages": {
       "title": "Jazyky"
@@ -633,11 +640,30 @@
       "hotkey": {
         "title": "Klávesová zkratka"
       },
+      "bindings": {
+        "title": "Zkratky následného zpracování",
+        "description": "Připojte klávesové zkratky k promptům. Třípísmenný štítek každého řádku se při diktování zobrazuje nad překryvem nahrávání — kliknutím použijete tento prompt na probíhající nahrávání.",
+        "add": "Přidat zkratku",
+        "record": "Nahrát zkratku",
+        "unassigned": "Nepřiřazeno",
+        "tag": "Třípísmenný štítek",
+        "show": "Zobrazit tento štítek nad překryvem nahrávání",
+        "hide": "Skrýt tento štítek nad překryvem nahrávání",
+        "remove": "Odebrat tuto zkratku (prompt zůstává zachován)",
+        "clear": "Vymazat kombinaci kláves",
+        "empty": "Zatím žádná zkratka. Přidejte jednu, aby se prompt použil při diktování."
+      },
       "api": {
         "title": "API",
         "provider": {
           "title": "Poskytovatel",
           "description": "Vyberte poskytovatele kompatibilního s OpenAI nebo Anthropic."
+        },
+        "customProviders": {
+          "add": "Přidat",
+          "name": "Název poskytovatele",
+          "nameDescription": "Zobrazuje se v seznamu poskytovatelů.",
+          "namePlaceholder": "Název poskytovatele"
         },
         "apiFormat": {
           "title": "Formát API",
@@ -900,6 +926,16 @@
           "details": "Handy používá ggml pro rychlé lokální zpracování řeči na text. Díky skvělé práci Georgiho Gerganova a přispěvatelů."
         }
       }
+    },
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Adresa vašeho serveru MoaWee, stejná jako na stránce Modely. MoaWee může dělat následné zpracování, i když diktování zůstává na tomto počítači.",
+      "postProcessHint": "MoaWee spravuje paměť: podle paměti serveru (4 GB na Orange Pi) modely podle potřeby načítá a uvolňuje a některé možnosti nejsou dostupné. PLaMo pouze překládá; větší modely umí text i přeformulovat.",
+      "description": "Přepisovat na vzdáleném serveru MoaWee místo na tomto počítači.",
+      "streaming": {
+        "title": "Streamování v reálném čase",
+        "description": "Posílá zvuk na server po krátkých úsecích, zatímco mluvíte, takže přepis začne dřív, než domluvíte. Při vypnutí se celá nahrávka odešle až na konci."
+      }
     }
   },
   "footer": {
@@ -959,7 +995,10 @@
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
-    "transcriptionFailedTitle": "Přepis selhal"
+    "transcriptionFailedTitle": "Přepis selhal",
+    "serverOutOfMemoryTitle": "Paměť serveru je plná",
+    "serverOutOfMemory": "Server MoaWee nemá dost paměti k načtení tohoto modelu. Vyberte menší model.",
+    "postProcessOutOfMemory": "Server MoaWee nemá pro tento model dost paměti, proto byl přepis vložen beze změn. Vyberte menší model."
   },
   "notices": {
     "errorOne": "{{n}} chyba",
@@ -984,7 +1023,9 @@
   "overlay": {
     "transcribing": "Přepisuji...",
     "processing": "Zpracovávám...",
-    "loadingModel": "Načítání modelu..."
+    "loadingModel": "Načítání modelu...",
+    "scrollTagsLeft": "Posunout štítky doleva",
+    "scrollTagsRight": "Posunout štítky doprava"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
