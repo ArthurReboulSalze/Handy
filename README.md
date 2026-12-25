@@ -8,14 +8,15 @@ Handy is a cross-platform desktop application that provides simple, privacy-focu
 
 ## What this fork adds
 
-This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy), kept close to upstream. It adds two things: it can hand the heavy work to **[MoaWee](https://github.com/ArthurReboulSalze/MoaWee)**, a small model server you run yourself, and it does more with post-processing.
+This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy), kept close to upstream. It adds two things: it can hand the heavy work to **MoaWee**, a small model server you run yourself, and it does more with post-processing.
 
 ### Your own server, with MoaWee
 
-[MoaWee](https://github.com/ArthurReboulSalze/MoaWee) runs speech-to-text, translation, chat and text-to-speech models on a machine of your choice, down to a 4 GB Orange Pi Zero 3W. It is off until you turn it on, and your audio goes to your server on your network, not to a cloud service.
+MoaWee runs speech-to-text, translation, chat and text-to-speech models on a machine of your choice, down to a 4 GB Orange Pi Zero 3W. It is a separate project, still private for now. In Handy it is off until you turn it on, and your audio goes to your server on your network, not to a cloud service.
 
-- **Dictate through the server.** MoaWee sits on the Models page: turn it on, enter the server's address, and it transcribes instead of this computer, which loads no speech model meanwhile.
-- **Real-time streaming.** Audio is sent in chunks, cut at your pauses, while you speak, so the text is nearly ready when you stop.
+- **Dictate through the server.** MoaWee sits on the Models page: turn it on, enter the server's address, and it transcribes instead of this computer, which loads no speech model meanwhile. Retrying an entry from the history and transcribing an audio file go through it too.
+- **Live dictation.** The server transcribes while you are still speaking, so the text is nearly ready when you stop: usually about a second later on the Orange Pi. With the Live overlay, you see the words as they come.
+- **No lost dictation.** If the live connection fails, Handy sends the whole recording at the end instead. If the server is off, Handy tells you so.
 - **Language and clean transcript.** Both are set right there, next to the server.
 - **Post-processing on the server.** Pick MoaWee as the provider and one of its models, even if you keep transcribing on your computer. A "Plamo example" prompt is included for translating into English with PLaMo.
 - **Memory is taken care of.** The server loads and unloads models as needed. When a model does not fit, Handy says so in your language instead of failing silently.
