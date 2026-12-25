@@ -399,6 +399,7 @@
       "title": "Model",
       "changeLanguages": "Ubah bahasa",
       "sections": {
+        "server": "Di server Anda",
         "yours": "Di komputer ini",
         "fits": "Untuk bahasa Anda",
         "untested": "Belum diuji"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Pindai Ulang",
         "tooltip": "Pindai ulang model yang ditambahkan ke folder model atau cache Hugging Face dari luar Handy"
-      }
+      },
+      "transcriptionTitle": "Model untuk transkripsi",
+      "postProcessingTitle": "Model untuk pascapemrosesan"
     },
     "languages": {
       "title": "Bahasa"
@@ -713,12 +716,6 @@
         "cancel": "Batal",
         "selectToEdit": "Pilih prompt di atas untuk melihat dan mengedit detailnya.",
         "createFirst": "Klik 'Buat Prompt Baru' di atas untuk membuat prompt pascaproses pertama Anda."
-      },
-      "plamo": {
-        "language": {
-          "title": "Bahasa Target",
-          "description": "Bahasa yang digunakan PLaMo untuk menerjemahkan transkripsi Anda."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transkripsi di server Orange Pi jarak jauh alih-alih di komputer ini.",
-        "url": "URL Server"
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Alamat server MoaWee Anda, sama dengan di halaman Model. MoaWee dapat melakukan pascapemrosesan meskipun dikte tetap di komputer ini.",
+      "postProcessHint": "MoaWee mengelola memori: tergantung memori server (4 GB pada Orange Pi), ia memuat dan melepas model sesuai kebutuhan, dan beberapa opsi tidak tersedia. PLaMo hanya menerjemahkan; model yang lebih besar juga bisa menyusun ulang kalimat.",
+      "description": "Transkripsi di server MoaWee jarak jauh alih-alih di komputer ini.",
+      "streaming": {
+        "title": "Streaming Waktu Nyata",
+        "description": "Mengirim audio ke server dalam potongan pendek saat Anda berbicara, sehingga transkripsi dimulai sebelum Anda selesai. Jika nonaktif, seluruh rekaman dikirim di akhir."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
-    "transcriptionFailedTitle": "Transkripsi Gagal"
+    "transcriptionFailedTitle": "Transkripsi Gagal",
+    "serverOutOfMemoryTitle": "Memori Server Penuh",
+    "serverOutOfMemory": "Server MoaWee tidak punya cukup memori untuk memuat model ini. Pilih model yang lebih kecil.",
+    "postProcessOutOfMemory": "Server MoaWee tidak punya cukup memori untuk model ini, jadi transkrip ditempel apa adanya. Pilih model yang lebih kecil."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

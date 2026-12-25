@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSettings } from "../../../hooks/useSettings";
 import {
   commands,
@@ -18,6 +18,8 @@ type PostProcessProviderState = {
   /** A user-added `custom_*` instance — deletable, unlike the built-in slot. */
   isCustomProviderInstance: boolean;
   isAppleProvider: boolean;
+  /** The user's MoaWee server: an address instead of a key. */
+  isMoaWeeProvider: boolean;
   appleIntelligenceUnavailable: boolean;
   baseUrl: string;
   handleBaseUrlChange: (value: string) => void;
@@ -48,6 +50,7 @@ type PostProcessProviderState = {
 };
 
 const APPLE_PROVIDER_ID = "apple_intelligence";
+const MOAWEE_PROVIDER_ID = "moawee";
 
 /** A user-editable endpoint: the built-in `custom` slot plus any user-added
  * `custom_*` instance. Mirrors `is_custom_provider_id` on the Rust side. */
@@ -83,6 +86,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   }, [providers, selectedProviderId]);
 
   const isAppleProvider = selectedProvider?.id === APPLE_PROVIDER_ID;
+  const isMoaWeeProvider = selectedProvider?.id === MOAWEE_PROVIDER_ID;
   const [appleIntelligenceUnavailable, setAppleIntelligenceUnavailable] =
     useState(false);
 
@@ -103,17 +107,16 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
   const model = settings?.post_process_models?.[selectedProviderId] ?? "";
 
   const providerOptions = useMemo<DropdownOption[]>(() => {
-    return providers
-      .filter(
-        (provider) =>
-          provider.id !== "plamo_orangepi" ||
-          settings?.remote_transcription_enabled === true,
-      )
-      .map((provider) => ({
-        value: provider.id,
-        label: provider.label,
-      }));
-  }, [providers, settings?.remote_transcription_enabled]);
+    // The user's own server first, the rest in their saved order.
+    const moaweeFirst = [
+      ...providers.filter((p) => p.id === MOAWEE_PROVIDER_ID),
+      ...providers.filter((p) => p.id !== MOAWEE_PROVIDER_ID),
+    ];
+    return moaweeFirst.map((provider) => ({
+      value: provider.id,
+      label: provider.label,
+    }));
+  }, [providers]);
 
   const handleProviderSelect = useCallback(
     async (providerId: string) => {
@@ -145,7 +148,11 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
         const hasBaseUrl = (provider?.base_url ?? "").trim() !== "";
         const hasApiKey = apiKey.trim() !== "";
 
-        if (isCustomProviderId(provider?.id) ? hasBaseUrl : hasApiKey) {
+        // MoaWee needs no key: its address is always set.
+        if (
+          providerId === MOAWEE_PROVIDER_ID ||
+          (isCustomProviderId(provider?.id) ? hasBaseUrl : hasApiKey)
+        ) {
           void fetchPostProcessModels(providerId);
         }
       }
@@ -281,6 +288,20 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     [selectedProviderId, updatePostProcessModel],
   );
 
+  // MoaWee needs no key, so its models are listed as soon as it is shown, and
+  // again when its address changes or dictation moves to or from it (the big
+  // models are offered only while dictation stays on this computer).
+  const moaweeAddress = settings?.remote_transcription_base_url;
+  const moaweeTranscribes = settings?.remote_transcription_enabled;
+  useEffect(() => {
+    if (isMoaWeeProvider) void fetchPostProcessModels(MOAWEE_PROVIDER_ID);
+  }, [
+    isMoaWeeProvider,
+    moaweeAddress,
+    moaweeTranscribes,
+    fetchPostProcessModels,
+  ]);
+
   const handleRefreshModels = useCallback(() => {
     if (isAppleProvider) return;
     void fetchPostProcessModels(selectedProviderId);
@@ -335,6 +356,7 @@ export const usePostProcessProviderState = (): PostProcessProviderState => {
     isCustomProvider,
     isCustomProviderInstance,
     isAppleProvider,
+    isMoaWeeProvider,
     appleIntelligenceUnavailable,
     baseUrl,
     handleBaseUrlChange,

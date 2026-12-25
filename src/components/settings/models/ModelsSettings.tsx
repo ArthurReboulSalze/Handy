@@ -13,6 +13,10 @@ import RetiredModelsNotice from "./RetiredModelsNotice";
 import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
 import { useModelEntries } from "./modelEntries";
+import { MoaWeeRow, MOAWEE_ROW_ID, useMoaWeeEntry } from "./MoaWeeRow";
+import { SettingsGroup } from "@/components/ui/SettingsGroup";
+import { PostProcessingSettingsApi } from "../post-processing/PostProcessingSettings";
+import { useSettings } from "@/hooks/useSettings";
 
 /** Past this many models on disk, the rest fold under "Show N more". */
 const YOURS_LIMIT = 5;
@@ -53,6 +57,9 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   const { facts, lists } = useModelEntries();
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
+  const moawee = useMoaWeeEntry();
+  const { getSetting } = useSettings();
+  const postProcessing = getSetting("post_process_enabled") || false;
 
   if (loading) {
     return (
@@ -83,8 +90,15 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     </button>
   );
 
+  // The server comes first, found by the search like any model.
+  const server: TableSection = {
+    key: "server",
+    label: t("settings.models.sections.server"),
+    rows: !searching || matches(moawee) ? [moawee] : [],
+  };
   const sections: TableSection[] = searching
     ? [
+        server,
         {
           key: "yours",
           label: t("settings.models.sections.yours"),
@@ -108,6 +122,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         },
       ]
     : [
+        server,
         {
           key: "yours",
           label: (
@@ -154,28 +169,49 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
       </div>
-      <ModelTable
-        grading={facts}
-        filters={filters}
-        setFilters={setFilters}
-        // "Yours" always shows at rest; a search hides empty sections.
-        sections={sections.filter(
-          (s) => s.rows.length || (s.key === "yours" && !searching),
-        )}
-        renderRow={(e) => <ModelRow key={e.id} entry={e} />}
-        actionsHead={<Legend tier={facts.tier} />}
-        footer={
-          !searching &&
-          lists.untested.length > 0 && (
-            <Note>
-              {t("settings.models.untestedHidden", {
-                count: lists.untested.length,
-              })}
-            </Note>
-          )
-        }
-        thinEdge
-      />
+      <h2 className="mb-2 flex-none px-4 text-xs font-medium uppercase tracking-wide text-ink-3">
+        {t("settings.models.transcriptionTitle")}
+      </h2>
+      {/* Room for a few rows even with post-processing's model under it. */}
+      <div className="flex min-h-[340px] flex-1 flex-col">
+        <ModelTable
+          grading={facts}
+          filters={filters}
+          setFilters={setFilters}
+          // "Yours" always shows at rest; a search hides empty sections.
+          sections={sections.filter(
+            (s) => s.rows.length || (s.key === "yours" && !searching),
+          )}
+          renderRow={(e) =>
+            e.id === MOAWEE_ROW_ID ? (
+              <MoaWeeRow key={e.id} entry={e} />
+            ) : (
+              <ModelRow key={e.id} entry={e} />
+            )
+          }
+          actionsHead={<Legend tier={facts.tier} />}
+          footer={
+            !searching &&
+            lists.untested.length > 0 && (
+              <Note>
+                {t("settings.models.untestedHidden", {
+                  count: lists.untested.length,
+                })}
+              </Note>
+            )
+          }
+          thinEdge
+        />
+      </div>
+      {/* Post-processing's model, under transcription's: every model in one
+          place. Only while post-processing is on, like its page. */}
+      {postProcessing && (
+        <div className="mt-6 flex-none">
+          <SettingsGroup title={t("settings.models.postProcessingTitle")}>
+            <PostProcessingSettingsApi />
+          </SettingsGroup>
+        </div>
+      )}
     </div>
   );
 };

@@ -703,7 +703,7 @@ async setLogLevel(level: LogLevel) : Promise<Result<null, string>> {
 }
 },
 /**
- * One command for the Orange Pi override settings: they are a small group
+ * One command for the MoaWee server settings: they are a small group
  * with no per-setting behaviour, so a keyed updater keeps the store simple.
  */
 async changeOrangePiSetting(key: string, value: string) : Promise<Result<null, string>> {
@@ -1229,10 +1229,11 @@ clean_transcript?: boolean;
  * Route transcription to the Orange Pi pipeline endpoint instead of the
  * local engine. Overrides the locally selected model while on.
  */
-remote_transcription_enabled?: boolean;
+remote_transcription_enabled?: boolean; 
 /**
  * Stream dictation to the Orange Pi in pause-delimited chunks while
- * speaking, instead of one upload at the end.
+ * speaking, instead of one upload at the end. Off keeps the proven
+ * whole-recording upload.
  */
 remote_streaming_enabled?: boolean; 
 /**
@@ -1245,6 +1246,11 @@ remote_transcription_base_url?: string; selected_language?: string;
  * picked during onboarding. Empty until then.
  */
 spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; 
+/**
+ * Set once the PLaMo example prompt has reached this store, so deleting it
+ * sticks. The field default (false) marks a store that predates it.
+ */
+plamo_example_added?: boolean; 
 /**
  * Shortcut list for post-processing: each row binds a key combination to
  * a prompt and carries the overlay tag. Replaces the pre-migration single
@@ -1469,7 +1475,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "ServerOutOfMemory" | "PostProcessOutOfMemory"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

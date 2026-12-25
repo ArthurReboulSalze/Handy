@@ -51,6 +51,8 @@ pub enum NoticeCode {
     PostProcessFailed,
     FileTranscriptionFailed,
     FilePostProcessFailed,
+    ServerOutOfMemory,
+    PostProcessOutOfMemory,
 }
 
 impl NoticeCode {
@@ -65,8 +67,11 @@ impl NoticeCode {
             | Self::RecordingFailed
             | Self::ModelLoadFailed
             | Self::NoModelSelected
-            | Self::FileTranscriptionFailed => NoticeLevel::Error,
-            Self::PostProcessFailed | Self::FilePostProcessFailed => NoticeLevel::Warning,
+            | Self::FileTranscriptionFailed
+            | Self::ServerOutOfMemory => NoticeLevel::Error,
+            Self::PostProcessFailed
+            | Self::FilePostProcessFailed
+            | Self::PostProcessOutOfMemory => NoticeLevel::Warning,
         }
     }
 
@@ -82,7 +87,10 @@ impl NoticeCode {
             Self::RecordingFailed => &strings.recording_failed_title,
             Self::ModelLoadFailed => &strings.model_load_failed_title,
             Self::NoModelSelected => &strings.no_model_selected_title,
-            Self::PostProcessFailed => &strings.post_process_failed_title,
+            Self::PostProcessFailed | Self::PostProcessOutOfMemory => {
+                &strings.post_process_failed_title
+            }
+            Self::ServerOutOfMemory => &strings.server_out_of_memory_title,
             Self::FileTranscriptionFailed => &strings.file_transcription_failed_title,
             Self::FilePostProcessFailed => &strings.file_post_process_failed_title,
         }

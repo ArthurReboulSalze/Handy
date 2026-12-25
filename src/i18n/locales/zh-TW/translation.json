@@ -399,6 +399,7 @@
       "title": "模型",
       "changeLanguages": "變更語言",
       "sections": {
+        "server": "在你的伺服器上",
         "yours": "在這台電腦上",
         "fits": "適用於您的語言",
         "untested": "未測試"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "重新掃描",
         "tooltip": "重新掃描在 Handy 之外新增到模型資料夾或 Hugging Face 快取中的模型"
-      }
+      },
+      "transcriptionTitle": "轉寫模型",
+      "postProcessingTitle": "後處理模型"
     },
     "languages": {
       "title": "語言"
@@ -713,12 +716,6 @@
         "cancel": "取消",
         "selectToEdit": "選擇上方的提示詞以檢視和編輯其詳細資訊",
         "createFirst": "點選上方的「建立新提示詞」來建立您的第一個後處理提示詞"
-      },
-      "plamo": {
-        "language": {
-          "title": "目標語言",
-          "description": "PLaMo 將轉錄文字翻譯成的語言。"
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "在遠端 Orange Pi 伺服器上進行轉錄，而不是在本機上。",
-        "url": "伺服器 URL"
+    "moawee": {
+      "server": "伺服器",
+      "serverDescription": "你的 MoaWee 伺服器位址，與模型頁面上的相同。即使聽寫仍在本機進行，MoaWee 也可以做後處理。",
+      "postProcessHint": "MoaWee 會管理記憶體：依伺服器的記憶體大小（Orange Pi 為 4 GB）按需載入與卸載模型，部分選項無法使用。PLaMo 只能翻譯；較大的模型還能改寫。",
+      "description": "在遠端 MoaWee 伺服器上進行轉錄，而不是在本機上。",
+      "streaming": {
+        "title": "即時串流",
+        "description": "在你說話時將音訊分成短片段傳送到伺服器，這樣在你說完之前就開始轉錄。關閉後，整段錄音會在結束時傳送。"
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
-    "transcriptionFailedTitle": "轉錄失敗"
+    "transcriptionFailedTitle": "轉錄失敗",
+    "serverOutOfMemoryTitle": "伺服器記憶體不足",
+    "serverOutOfMemory": "MoaWee 伺服器記憶體不足，無法載入此模型。請選擇較小的模型。",
+    "postProcessOutOfMemory": "MoaWee 伺服器記憶體不足，無法使用此模型，轉錄內容已原樣貼上。請選擇較小的模型。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",

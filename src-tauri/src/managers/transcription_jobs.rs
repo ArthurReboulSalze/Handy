@@ -272,8 +272,11 @@ impl TranscriptionJobManager {
                     warn!("Transcription of history entry {} failed: {}", entry_id, e);
                     notices::raise(
                         &self.app,
-                        Notice::new(NoticeCode::FileTranscriptionFailed, NoticeSource::File)
-                            .with_detail(e.to_string()),
+                        crate::actions::transcription_failure_notice(
+                            &e,
+                            NoticeCode::FileTranscriptionFailed,
+                            NoticeSource::File,
+                        ),
                     );
                     TranscriptionJobStatus::Failed {
                         error: e.to_string(),

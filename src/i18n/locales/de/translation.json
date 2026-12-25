@@ -399,6 +399,7 @@
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",
       "sections": {
+        "server": "Auf deinem Server",
         "yours": "Auf diesem Computer",
         "fits": "Für deine Sprachen",
         "untested": "Ungetestet"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Neu scannen",
         "tooltip": "Erneut nach Modellen scannen, die außerhalb von Handy zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
-      }
+      },
+      "transcriptionTitle": "Modell für die Transkription",
+      "postProcessingTitle": "Modell für die Nachbearbeitung"
     },
     "languages": {
       "title": "Sprachen"
@@ -713,12 +716,6 @@
         "cancel": "Abbrechen",
         "selectToEdit": "Wähle oben einen Prompt aus, um dessen Details anzuzeigen und zu bearbeiten.",
         "createFirst": "Klicke oben auf 'Neuen Prompt erstellen', um deinen ersten Nachbearbeitungs-Prompt zu erstellen."
-      },
-      "plamo": {
-        "language": {
-          "title": "Zielsprache",
-          "description": "Die Sprache, in die PLaMo dein Transkript übersetzt."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Auf einem entfernten Orange-Pi-Server statt auf diesem Computer transkribieren.",
-        "url": "Server-URL"
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Die Adresse deines MoaWee-Servers, dieselbe wie auf der Seite Modelle. MoaWee kann die Nachbearbeitung übernehmen, auch wenn das Diktieren auf diesem Computer bleibt.",
+      "postProcessHint": "MoaWee verwaltet den Speicher: Je nach Arbeitsspeicher des Servers (4 GB auf einem Orange Pi) lädt und entlädt es Modelle bei Bedarf, und manche Optionen sind nicht verfügbar. PLaMo übersetzt nur; größere Modelle können auch umformulieren.",
+      "description": "Auf einem entfernten MoaWee-Server statt auf diesem Computer transkribieren.",
+      "streaming": {
+        "title": "Echtzeit-Streaming",
+        "description": "Sendet das Audio in kurzen Abschnitten an den Server, während du sprichst, damit die Transkription beginnt, bevor du fertig bist. Ausgeschaltet wird die ganze Aufnahme am Ende gesendet."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
-    "transcriptionFailedTitle": "Transkription fehlgeschlagen"
+    "transcriptionFailedTitle": "Transkription fehlgeschlagen",
+    "serverOutOfMemoryTitle": "Serverspeicher voll",
+    "serverOutOfMemory": "Der MoaWee-Server hat nicht genug Speicher, um dieses Modell zu laden. Wähle ein kleineres Modell.",
+    "postProcessOutOfMemory": "Der MoaWee-Server hat nicht genug Speicher für dieses Modell, daher wurde die Transkription unverändert eingefügt. Wähle ein kleineres Modell."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

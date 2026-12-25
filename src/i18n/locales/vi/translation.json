@@ -399,6 +399,7 @@
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",
       "sections": {
+        "server": "Trên máy chủ của bạn",
         "yours": "Trên máy tính này",
         "fits": "Cho các ngôn ngữ của bạn",
         "untested": "Chưa kiểm thử"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Quét lại",
         "tooltip": "Quét lại các mô hình được thêm vào thư mục mô hình hoặc bộ nhớ đệm Hugging Face bên ngoài Handy"
-      }
+      },
+      "transcriptionTitle": "Mô hình để chép lời",
+      "postProcessingTitle": "Mô hình để hậu xử lý"
     },
     "languages": {
       "title": "Ngôn ngữ"
@@ -713,12 +716,6 @@
         "cancel": "Hủy",
         "selectToEdit": "Chọn một prompt ở trên để xem và chỉnh sửa chi tiết.",
         "createFirst": "Nhấn 'Tạo Prompt mới' ở trên để tạo prompt xử lý sau đầu tiên của bạn."
-      },
-      "plamo": {
-        "language": {
-          "title": "Ngôn ngữ đích",
-          "description": "Ngôn ngữ mà PLaMo dịch bản chuyển đổi của bạn sang."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Chuyển đổi trên máy chủ Orange Pi từ xa thay vì trên máy tính này.",
-        "url": "URL máy chủ"
+    "moawee": {
+      "server": "Máy chủ",
+      "serverDescription": "Địa chỉ máy chủ MoaWee của bạn, giống như trên trang Mô hình. MoaWee có thể hậu xử lý ngay cả khi việc đọc chính tả vẫn ở trên máy tính này.",
+      "postProcessHint": "MoaWee quản lý bộ nhớ: tùy theo bộ nhớ của máy chủ (4 GB trên Orange Pi), nó nạp và giải phóng mô hình khi cần, và một số tùy chọn không khả dụng. PLaMo chỉ dịch; các mô hình lớn hơn còn có thể diễn đạt lại.",
+      "description": "Chuyển đổi trên máy chủ MoaWee từ xa thay vì trên máy tính này.",
+      "streaming": {
+        "title": "Truyền trực tiếp theo thời gian thực",
+        "description": "Gửi âm thanh đến máy chủ theo từng đoạn ngắn trong khi bạn nói, để việc chép lời bắt đầu trước khi bạn nói xong. Khi tắt, toàn bộ bản ghi được gửi vào cuối."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
     "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
-    "transcriptionFailedTitle": "Phiên âm thất bại"
+    "transcriptionFailedTitle": "Phiên âm thất bại",
+    "serverOutOfMemoryTitle": "Bộ Nhớ Máy Chủ Đã Đầy",
+    "serverOutOfMemory": "Máy chủ MoaWee không đủ bộ nhớ để nạp mô hình này. Hãy chọn mô hình nhỏ hơn.",
+    "postProcessOutOfMemory": "Máy chủ MoaWee không đủ bộ nhớ cho mô hình này nên bản chép lời được dán nguyên trạng. Hãy chọn mô hình nhỏ hơn."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",

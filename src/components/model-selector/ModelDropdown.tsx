@@ -5,6 +5,7 @@ import {
   getTranslatedModelName,
   getTranslatedModelDescription,
 } from "../../lib/utils/modelTranslation";
+import { MOAWEE_NAME, MOAWEE_TRANSCRIPTION_MODELS } from "@/lib/moawee";
 
 interface ModelDropdownProps {
   models: ModelInfo[];
@@ -12,6 +13,9 @@ interface ModelDropdownProps {
   // A file is transcribing: show the models, but don't let them be picked.
   locked?: boolean;
   onModelSelect: (modelId: string) => void;
+  /** The MoaWee server transcribes instead of a model on this computer. */
+  moaweeActive: boolean;
+  onMoaWeeSelect: () => void;
 }
 
 const ModelDropdown: React.FC<ModelDropdownProps> = ({
@@ -19,6 +23,8 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
   currentModelId,
   locked = false,
   onModelSelect,
+  moaweeActive,
+  onMoaWeeSelect,
 }) => {
   const { t } = useTranslation();
   const downloadedModels = models.filter((m) => m.is_downloaded);
@@ -35,6 +41,37 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
           {t("modelSelector.lockedWhileTranscribing")}
         </div>
       )}
+      <div
+        onClick={() => !locked && onMoaWeeSelect()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (!locked) onMoaWeeSelect();
+          }
+        }}
+        tabIndex={locked ? -1 : 0}
+        role="button"
+        aria-disabled={locked}
+        className={`w-full px-3 py-2 text-start transition-colors focus:outline-none border-b border-line mb-1 ${
+          locked
+            ? "opacity-50 cursor-not-allowed"
+            : "hover:bg-wash cursor-pointer"
+        } ${moaweeActive ? "bg-logo-primary/10 text-logo-primary" : ""}`}
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-sm text-text">{MOAWEE_NAME}</div>
+            <div className="text-xs text-ink-3 italic pe-4">
+              {MOAWEE_TRANSCRIPTION_MODELS[0].label}
+            </div>
+          </div>
+          {moaweeActive && (
+            <div className="text-xs text-logo-primary">
+              {t("modelSelector.active")}
+            </div>
+          )}
+        </div>
+      </div>
       {downloadedModels.length > 0 ? (
         <div>
           {downloadedModels.map((model) => (
@@ -55,7 +92,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-wash cursor-pointer"
               } ${
-                currentModelId === model.id
+                currentModelId === model.id && !moaweeActive
                   ? "bg-logo-primary/10 text-logo-primary"
                   : ""
               }`}
@@ -79,7 +116,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                     {getTranslatedModelDescription(model, t)}
                   </div>
                 </div>
-                {currentModelId === model.id && (
+                {currentModelId === model.id && !moaweeActive && (
                   <div className="text-xs text-logo-primary">
                     {t("modelSelector.active")}
                   </div>

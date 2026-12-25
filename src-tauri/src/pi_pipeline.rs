@@ -25,7 +25,11 @@ use reqwest::multipart;
 /// How long to wait for the pipeline server before giving up. The server
 /// transcribes (and possibly post-processes) the whole recording, each stage
 /// with its own 60 s budget, so the client waits for the sum plus headroom.
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// How long to wait for the server to pick up. It lives on the home network:
+/// one that hasn't answered by then is off, and the user should hear it now.
+pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Suggested filename for the uploaded recording. Purely a hint for the
 /// server; the bytes are sent raw.
@@ -147,6 +151,47 @@ fn truncate_for_error(body: &str) -> String {
     snippet
 }
 
+/// The HTTP client for the pipeline server.
+pub fn client() -> Result<reqwest::Client, PipelineError> {
+    reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .build()
+        .map_err(|e| PipelineError::Other(format!("Failed to build the pipeline client: {e}")))
+}
+
+/// Why a pipeline request failed. Running out of memory is told apart so Handy
+/// can explain it in the user's language instead of quoting the server.
+#[derive(Debug, PartialEq)]
+pub enum PipelineError {
+    /// MoaWee refused to load a model; holds its own message, for the log.
+    OutOfMemory(String),
+    Other(String),
+}
+
+impl std::fmt::Display for PipelineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::OutOfMemory(message) | Self::Other(message) => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for PipelineError {}
+
+/// Whether an error answer, `{"error": {"code": ...}}`, says the server has no
+/// room left for the model.
+pub fn is_out_of_memory(body: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(body)
+        .is_ok_and(|value| value["error"]["code"].as_str() == Some("insufficient_memory"))
+}
+
+/// The message of an error answer, `{"error": {"message": ...}}`.
+pub fn server_reason(body: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    let message = value.get("error")?.get("message")?.as_str()?;
+    Some(truncate_for_error(message))
+}
+
 /// Parse a pipeline response, falling back to `text` when the server did not
 /// post-process and so sent no `result`.
 fn parse_pipeline_response(body: &str) -> Result<PipelineResult, String> {
@@ -184,8 +229,8 @@ pub async fn post_pipeline(
     base_url: &str,
     wav: &[u8],
     options: &PipelineOptions,
-) -> Result<PipelineResult, String> {
-    let form = build_multipart(wav, options)?;
+) -> Result<PipelineResult, PipelineError> {
+    let form = build_multipart(wav, options).map_err(PipelineError::Other)?;
     let response = client
         .post(pipeline_url(base_url))
         .timeout(REQUEST_TIMEOUT)
@@ -193,31 +238,42 @@ pub async fn post_pipeline(
         .send()
         .await
         .map_err(|e| {
-            if e.is_timeout() {
+            // A server that is off times out too, but on connecting.
+            PipelineError::Other(if e.is_connect() {
+                format!("The server at {} can't be reached", base_url.trim())
+            } else if e.is_timeout() {
                 format!(
                     "Pipeline request timed out after {}s",
                     REQUEST_TIMEOUT.as_secs()
                 )
             } else {
                 format!("Pipeline request failed: {e}")
-            }
+            })
         })?;
 
     let status = response.status();
     let body = response
         .text()
         .await
-        .map_err(|e| format!("Failed to read the pipeline response: {e}"))?;
+        .map_err(|e| PipelineError::Other(format!("Failed to read the pipeline response: {e}")))?;
 
     if !status.is_success() {
-        return Err(format!(
-            "Pipeline request failed with status {}: {}",
-            status,
-            truncate_for_error(&body)
-        ));
+        // The server's own reason reads better than its JSON.
+        let message = server_reason(&body).unwrap_or_else(|| {
+            format!(
+                "Pipeline request failed with status {}: {}",
+                status,
+                truncate_for_error(&body)
+            )
+        });
+        return Err(if is_out_of_memory(&body) {
+            PipelineError::OutOfMemory(message)
+        } else {
+            PipelineError::Other(message)
+        });
     }
 
-    parse_pipeline_response(&body)
+    parse_pipeline_response(&body).map_err(PipelineError::Other)
 }
 
 #[cfg(test)]
@@ -348,6 +404,52 @@ mod tests {
             parsed.map(|result| result.result),
             Ok("bonjour".to_string())
         );
+    }
+
+    #[tokio::test]
+    async fn a_server_that_is_off_is_named() {
+        // Bound then freed: nothing listens on that port.
+        let address = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|listener| listener.local_addr())
+            .expect("a free local port");
+        let options = PipelineOptions {
+            language: "fr".to_string(),
+            clean: false,
+            prompt: None,
+            translate_to: None,
+        };
+        let base_url = format!("http://{address}");
+        let client = client().expect("the client builds");
+        let error = post_pipeline(&client, &base_url, b"RIFF", &options).await;
+        assert_eq!(
+            error,
+            Err(PipelineError::Other(format!(
+                "The server at {base_url} can't be reached"
+            )))
+        );
+    }
+
+    #[test]
+    fn a_full_server_is_told_apart() {
+        assert!(is_out_of_memory(
+            r#"{"error": {"message": "plein", "code": "insufficient_memory"}}"#
+        ));
+        assert!(!is_out_of_memory(
+            r#"{"error": {"message": "lent", "code": "model_loading"}}"#
+        ));
+        assert!(!is_out_of_memory("<html>Bad Gateway</html>"));
+    }
+
+    #[test]
+    fn a_server_error_keeps_its_message() {
+        assert_eq!(
+            server_reason(
+                r#"{"error": {"message": "pas assez de mémoire", "code": "insufficient_memory"}}"#
+            ),
+            Some("pas assez de mémoire".to_string())
+        );
+        assert_eq!(server_reason("<html>Bad Gateway</html>"), None);
+        assert_eq!(server_reason(r#"{"error": "texte seul"}"#), None);
     }
 
     #[test]

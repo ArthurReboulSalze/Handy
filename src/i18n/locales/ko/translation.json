@@ -399,6 +399,7 @@
       "title": "모델",
       "changeLanguages": "언어 변경",
       "sections": {
+        "server": "내 서버",
         "yours": "이 컴퓨터에 있는 모델",
         "fits": "선택한 언어용",
         "untested": "테스트되지 않음"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "다시 스캔",
         "tooltip": "Handy 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
-      }
+      },
+      "transcriptionTitle": "전사용 모델",
+      "postProcessingTitle": "후처리용 모델"
     },
     "languages": {
       "title": "언어"
@@ -713,12 +716,6 @@
         "cancel": "취소",
         "selectToEdit": "세부 정보를 보고 편집하려면 위에서 프롬프트를 선택하세요.",
         "createFirst": "첫 번째 후처리 프롬프트를 만들려면 위의 '새 프롬프트 만들기'를 클릭하세요."
-      },
-      "plamo": {
-        "language": {
-          "title": "대상 언어",
-          "description": "PLaMo가 변환된 텍스트를 번역할 언어입니다."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "이 컴퓨터 대신 원격 Orange Pi 서버에서 텍스트로 변환합니다.",
-        "url": "서버 URL"
+    "moawee": {
+      "server": "서버",
+      "serverDescription": "MoaWee 서버의 주소로, 모델 페이지와 같습니다. 받아쓰기를 이 컴퓨터에서 하더라도 MoaWee로 후처리를 할 수 있습니다.",
+      "postProcessHint": "MoaWee는 메모리를 관리합니다. 서버 메모리(Orange Pi는 4GB)에 따라 필요할 때 모델을 불러오고 내리며, 일부 옵션은 사용할 수 없습니다. PLaMo는 번역만 하며, 더 큰 모델은 문장을 다시 쓸 수도 있습니다.",
+      "description": "이 컴퓨터 대신 원격 MoaWee 서버에서 텍스트로 변환합니다.",
+      "streaming": {
+        "title": "실시간 스트리밍",
+        "description": "말하는 동안 오디오를 짧은 구간으로 나누어 서버로 보내, 말을 마치기 전에 변환을 시작합니다. 끄면 녹음 전체를 마지막에 보냅니다."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "후처리 없이 받아씀",
     "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
-    "transcriptionFailedTitle": "음성 인식 실패"
+    "transcriptionFailedTitle": "음성 인식 실패",
+    "serverOutOfMemoryTitle": "서버 메모리 부족",
+    "serverOutOfMemory": "MoaWee 서버에 이 모델을 불러올 메모리가 부족합니다. 더 작은 모델을 선택하세요.",
+    "postProcessOutOfMemory": "MoaWee 서버에 이 모델을 위한 메모리가 부족하여 받아쓴 내용을 그대로 붙여넣었습니다. 더 작은 모델을 선택하세요."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

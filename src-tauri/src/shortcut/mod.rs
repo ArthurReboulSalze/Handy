@@ -1491,6 +1491,17 @@ pub async fn fetch_post_process_models(
         .cloned()
         .unwrap_or_default();
 
+    // MoaWee has no key, and lists everything it serves: keep its text
+    // models. A "heavy" one runs alone and stops the server's transcription
+    // while it serves, so it is offered only while dictation stays local.
+    if provider.id == settings::MOAWEE_PROVIDER_ID {
+        return fetch_moawee_post_process_models(
+            &provider.base_url,
+            !settings.remote_transcription_enabled,
+        )
+        .await;
+    }
+
     // Skip fetching if no API key for providers that typically need one
     if api_key.trim().is_empty() && !settings::is_custom_provider_id(&provider.id) {
         return Err(format!(
@@ -1500,6 +1511,66 @@ pub async fn fetch_post_process_models(
     }
 
     crate::llm_client::fetch_models(provider, api_key).await
+}
+
+/// MoaWee's models that can post-process a dictation.
+async fn fetch_moawee_post_process_models(
+    base_url: &str,
+    heavy_allowed: bool,
+) -> Result<Vec<String>, String> {
+    let url = format!("{}/models", base_url.trim_end_matches('/'));
+    let listing: serde_json::Value = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(15))
+        .send()
+        .await
+        .and_then(|response| response.error_for_status())
+        .map_err(|e| format!("MoaWee model list request failed: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("MoaWee model list is not valid JSON: {e}"))?;
+    Ok(moawee_post_process_models(&listing, heavy_allowed))
+}
+
+/// Whether a MoaWee model entry writes text. A server that names each model's
+/// channels says so itself; an older one lists only text models, next to its
+/// `transcription` and `voix` entries.
+fn moawee_model_writes_text(model: &serde_json::Value) -> bool {
+    match model
+        .get("channels")
+        .and_then(|channels| channels.as_array())
+    {
+        Some(channels) => channels
+            .iter()
+            .any(|channel| matches!(channel.as_str(), Some("llm" | "translation"))),
+        None => !matches!(
+            model.get("id").and_then(|id| id.as_str()),
+            Some("transcription" | "voix")
+        ),
+    }
+}
+
+/// Whether a MoaWee model only fits alone on its machine: `exclusive`, or
+/// `lourd` on an older server.
+fn moawee_model_runs_alone(model: &serde_json::Value) -> bool {
+    ["exclusive", "lourd"]
+        .iter()
+        .any(|field| model.get(field).and_then(|alone| alone.as_bool()) == Some(true))
+}
+
+/// The ids of a MoaWee model list that write text, the heavy ones only when
+/// allowed.
+fn moawee_post_process_models(listing: &serde_json::Value, heavy_allowed: bool) -> Vec<String> {
+    listing
+        .get("data")
+        .and_then(|data| data.as_array())
+        .into_iter()
+        .flatten()
+        .filter(|model| moawee_model_writes_text(model))
+        .filter(|model| heavy_allowed || !moawee_model_runs_alone(model))
+        .filter_map(|model| model.get("id").and_then(|id| id.as_str()))
+        .map(str::to_string)
+        .collect()
 }
 
 #[tauri::command]
@@ -1993,6 +2064,51 @@ pub async fn get_available_accelerators(
 mod tests {
     use handy_keys::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
+
+    #[test]
+    fn moawee_offers_its_text_models_and_heavy_ones_only_when_allowed() {
+        let listing = serde_json::json!({"object": "list", "data": [
+            {"id": "transcription"}, {"id": "voix"}, {"id": "plamo-3-translate"},
+            {"id": "lfm3-1.7b"}, {"id": "gemma-4-e2b", "lourd": true}
+        ]});
+        // MoaWee also transcribes: a heavy model would stop its dictation.
+        assert_eq!(
+            super::moawee_post_process_models(&listing, false),
+            vec!["plamo-3-translate", "lfm3-1.7b"]
+        );
+        // Dictation stays on this computer: every text model is offered.
+        assert_eq!(
+            super::moawee_post_process_models(&listing, true),
+            vec!["plamo-3-translate", "lfm3-1.7b", "gemma-4-e2b"]
+        );
+    }
+
+    #[test]
+    fn moawee_keeps_only_the_channels_that_write_text() {
+        // A server that names channels also lists its speech models.
+        let listing = serde_json::json!({"object": "list", "data": [
+            {"id": "transcription"}, {"id": "voix"},
+            {"id": "plamo-3-translate", "channels": ["translation"]},
+            {"id": "lfm3-1.7b", "channels": ["llm"], "exclusive": false},
+            {"id": "gemma-4-e2b", "channels": ["llm"], "exclusive": true},
+            {"id": "cohere-transcribe-2.0-nano", "channels": ["stt"]},
+            {"id": "piper", "channels": ["tts"]},
+            {"id": "lfm3-omni-2b", "channels": ["stt", "llm", "tts"]}
+        ]});
+        assert_eq!(
+            super::moawee_post_process_models(&listing, false),
+            vec!["plamo-3-translate", "lfm3-1.7b", "lfm3-omni-2b"]
+        );
+        assert_eq!(
+            super::moawee_post_process_models(&listing, true),
+            vec![
+                "plamo-3-translate",
+                "lfm3-1.7b",
+                "gemma-4-e2b",
+                "lfm3-omni-2b"
+            ]
+        );
+    }
 
     #[test]
     fn compound_shortcut_keys_parse_on_both_backends() {

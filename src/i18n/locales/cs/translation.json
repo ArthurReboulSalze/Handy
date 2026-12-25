@@ -399,6 +399,7 @@
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
       "sections": {
+        "server": "Na vašem serveru",
         "yours": "V tomto počítači",
         "fits": "Pro vaše jazyky",
         "untested": "Netestováno"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Znovu prohledat",
         "tooltip": "Znovu prohledat modely přidané do složky modelů nebo mezipaměti Hugging Face mimo Handy"
-      }
+      },
+      "transcriptionTitle": "Model pro přepis",
+      "postProcessingTitle": "Model pro následné zpracování"
     },
     "languages": {
       "title": "Jazyky"
@@ -713,12 +716,6 @@
         "cancel": "Zrušit",
         "selectToEdit": "Vyberte výše prompt, abyste zobrazili a upravili jeho podrobnosti.",
         "createFirst": "Klikněte nahoře na 'Vytvořit nový prompt' a vytvořte svůj první prompt pro následné zpracování."
-      },
-      "plamo": {
-        "language": {
-          "title": "Cílový jazyk",
-          "description": "Jazyk, do kterého PLaMo překládá váš přepis."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Přepisovat na vzdáleném serveru Orange Pi místo na tomto počítači.",
-        "url": "URL serveru"
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Adresa vašeho serveru MoaWee, stejná jako na stránce Modely. MoaWee může dělat následné zpracování, i když diktování zůstává na tomto počítači.",
+      "postProcessHint": "MoaWee spravuje paměť: podle paměti serveru (4 GB na Orange Pi) modely podle potřeby načítá a uvolňuje a některé možnosti nejsou dostupné. PLaMo pouze překládá; větší modely umí text i přeformulovat.",
+      "description": "Přepisovat na vzdáleném serveru MoaWee místo na tomto počítači.",
+      "streaming": {
+        "title": "Streamování v reálném čase",
+        "description": "Posílá zvuk na server po krátkých úsecích, zatímco mluvíte, takže přepis začne dřív, než domluvíte. Při vypnutí se celá nahrávka odešle až na konci."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
-    "transcriptionFailedTitle": "Přepis selhal"
+    "transcriptionFailedTitle": "Přepis selhal",
+    "serverOutOfMemoryTitle": "Paměť serveru je plná",
+    "serverOutOfMemory": "Server MoaWee nemá dost paměti k načtení tohoto modelu. Vyberte menší model.",
+    "postProcessOutOfMemory": "Server MoaWee nemá pro tento model dost paměti, proto byl přepis vložen beze změn. Vyberte menší model."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

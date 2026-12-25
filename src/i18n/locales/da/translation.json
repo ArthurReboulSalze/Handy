@@ -399,6 +399,7 @@
       "title": "Modeller",
       "changeLanguages": "Skift sprog",
       "sections": {
+        "server": "På din server",
         "yours": "På denne computer",
         "fits": "Til dine sprog",
         "untested": "Ikke testet"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Søg igen",
         "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for Handy"
-      }
+      },
+      "transcriptionTitle": "Model til transskription",
+      "postProcessingTitle": "Model til efterbehandling"
     },
     "languages": {
       "title": "Sprog"
@@ -713,12 +716,6 @@
         "cancel": "Annuller",
         "selectToEdit": "Vælg en prompt ovenfor for at se og redigere dens detaljer.",
         "createFirst": "Klik på 'Opret ny prompt' ovenfor for at oprette din første efterbehandlingsprompt."
-      },
-      "plamo": {
-        "language": {
-          "title": "Målsprog",
-          "description": "Sproget, som PLaMo oversætter din transskription til."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transskriber på en ekstern Orange Pi-server i stedet for på denne computer.",
-        "url": "Server-URL"
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Adressen på din MoaWee-server, den samme som på siden Modeller. MoaWee kan efterbehandle, selv når dikteringen bliver på denne computer.",
+      "postProcessHint": "MoaWee styrer hukommelsen: alt efter serverens hukommelse (4 GB på en Orange Pi) indlæser og fjerner den modeller efter behov, og nogle valg er ikke tilgængelige. PLaMo oversætter kun; større modeller kan også omformulere.",
+      "description": "Transskriber på en ekstern MoaWee-server i stedet for på denne computer.",
+      "streaming": {
+        "title": "Streaming i realtid",
+        "description": "Sender lyden til serveren i korte bidder, mens du taler, så transskriptionen starter, før du er færdig. Slået fra sendes hele optagelsen til sidst."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
-    "transcriptionFailedTitle": "Transskription mislykkedes"
+    "transcriptionFailedTitle": "Transskription mislykkedes",
+    "serverOutOfMemoryTitle": "Serverens hukommelse er fuld",
+    "serverOutOfMemory": "MoaWee-serveren har ikke hukommelse nok til at indlæse denne model. Vælg en mindre model.",
+    "postProcessOutOfMemory": "MoaWee-serveren har ikke hukommelse nok til denne model, så transskriptionen blev indsat, som den var. Vælg en mindre model."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

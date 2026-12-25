@@ -399,6 +399,7 @@
       "title": "モデル",
       "changeLanguages": "言語を変更",
       "sections": {
+        "server": "自分のサーバー",
         "yours": "このコンピューター上",
         "fits": "選んだ言語向け",
         "untested": "未テスト"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "再スキャン",
         "tooltip": "Handy を使わずに models フォルダーまたは Hugging Face キャッシュに追加されたモデルを再スキャンします"
-      }
+      },
+      "transcriptionTitle": "文字起こし用モデル",
+      "postProcessingTitle": "後処理用モデル"
     },
     "languages": {
       "title": "言語"
@@ -713,12 +716,6 @@
         "cancel": "キャンセル",
         "selectToEdit": "上からプロンプトを選択して、詳細を表示・編集します。",
         "createFirst": "上の「新しいプロンプトを作成」をクリックして、最初の後処理プロンプトを作成してください。"
-      },
-      "plamo": {
-        "language": {
-          "title": "翻訳先の言語",
-          "description": "文字起こししたテキストを PLaMo が翻訳する言語。"
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "このパソコンの代わりにリモートの Orange Pi サーバーで文字起こしします。",
-        "url": "サーバーURL"
+    "moawee": {
+      "server": "サーバー",
+      "serverDescription": "MoaWee サーバーのアドレスです。モデルページと同じものです。音声入力をこのパソコンで行う場合でも、MoaWee で後処理ができます。",
+      "postProcessHint": "MoaWee はメモリを管理します。サーバーのメモリ量（Orange Pi では 4 GB）に応じて必要なときにモデルを読み込み・解放し、一部の選択肢は利用できません。PLaMo は翻訳専用です。より大きなモデルは言い換えもできます。",
+      "description": "このパソコンの代わりにリモートの MoaWee サーバーで文字起こしします。",
+      "streaming": {
+        "title": "リアルタイムストリーミング",
+        "description": "話している間、音声を短い区切りでサーバーに送り、話し終える前に文字起こしを始めます。オフの場合は、録音全体を最後に送ります。"
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "後処理なしで文字起こししました",
     "filePostProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま保存しました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
-    "transcriptionFailedTitle": "文字起こしに失敗しました"
+    "transcriptionFailedTitle": "文字起こしに失敗しました",
+    "serverOutOfMemoryTitle": "サーバーのメモリ不足",
+    "serverOutOfMemory": "MoaWee サーバーにはこのモデルを読み込むメモリがありません。小さいモデルを選んでください。",
+    "postProcessOutOfMemory": "MoaWee サーバーにはこのモデル用のメモリがないため、文字起こしをそのまま貼り付けました。小さいモデルを選んでください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",

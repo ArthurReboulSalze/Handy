@@ -399,6 +399,7 @@
       "title": "Modelos",
       "changeLanguages": "Alterar idiomas",
       "sections": {
+        "server": "No seu servidor",
         "yours": "Neste computador",
         "fits": "Para os seus idiomas",
         "untested": "Não testados"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Reescanear",
         "tooltip": "Reescaneia em busca de modelos adicionados à pasta de modelos ou ao cache do Hugging Face fora do Handy"
-      }
+      },
+      "transcriptionTitle": "Modelo para transcrição",
+      "postProcessingTitle": "Modelo para pós-processamento"
     },
     "languages": {
       "title": "Idiomas"
@@ -713,12 +716,6 @@
         "cancel": "Cancelar",
         "selectToEdit": "Selecione um prompt acima para visualizar e editar seus detalhes.",
         "createFirst": "Clique em 'Criar Novo Prompt' acima para criar seu primeiro prompt de pós-processamento."
-      },
-      "plamo": {
-        "language": {
-          "title": "Idioma de destino",
-          "description": "O idioma para o qual o PLaMo traduz a sua transcrição."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transcrever num servidor Orange Pi remoto em vez de neste computador.",
-        "url": "URL do servidor"
+    "moawee": {
+      "server": "Servidor",
+      "serverDescription": "O endereço do seu servidor MoaWee, o mesmo da página Modelos. O MoaWee pode fazer o pós-processamento mesmo quando o ditado fica neste computador.",
+      "postProcessHint": "O MoaWee gerencia a memória: conforme a do servidor (4 GB em um Orange Pi), ele carrega e descarrega modelos quando necessário, e algumas opções não ficam disponíveis. O PLaMo só traduz; modelos maiores também reformulam.",
+      "description": "Transcrever num servidor MoaWee remoto em vez de neste computador.",
+      "streaming": {
+        "title": "Streaming em tempo real",
+        "description": "Envia o áudio para o servidor em pequenos segmentos enquanto fala, para que a transcrição comece antes de terminar. Desativado, a gravação inteira é enviada no fim."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",
     "filePostProcessFailed": "O pós-processamento não terminou, então a transcrição foi salva como está.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
-    "transcriptionFailedTitle": "Falha na transcrição"
+    "transcriptionFailedTitle": "Falha na transcrição",
+    "serverOutOfMemoryTitle": "Memória do servidor cheia",
+    "serverOutOfMemory": "O servidor MoaWee não tem memória suficiente para carregar este modelo. Escolha um modelo menor.",
+    "postProcessOutOfMemory": "O servidor MoaWee não tem memória suficiente para este modelo, então a transcrição foi colada como estava. Escolha um modelo menor."
   },
   "notices": {
     "errorOne": "{{n}} erro",

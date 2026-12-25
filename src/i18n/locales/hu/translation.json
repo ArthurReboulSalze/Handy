@@ -399,6 +399,7 @@
       "title": "Modellek",
       "changeLanguages": "Nyelvek módosítása",
       "sections": {
+        "server": "A saját szerveren",
         "yours": "Ezen a számítógépen",
         "fits": "A nyelveidhez",
         "untested": "Nem tesztelt"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Újrakeresés",
         "tooltip": "A modellek mappájába vagy a Hugging Face gyorsítótárába a Handyn kívül hozzáadott modellek keresése"
-      }
+      },
+      "transcriptionTitle": "Átírási modell",
+      "postProcessingTitle": "Utófeldolgozási modell"
     },
     "languages": {
       "title": "Nyelvek"
@@ -713,12 +716,6 @@
         "cancel": "Mégse",
         "selectToEdit": "Válassz ki fent egy promptot a részleteinek megtekintéséhez és szerkesztéséhez.",
         "createFirst": "Az első utófeldolgozási promptod létrehozásához kattints fent az „Új prompt létrehozása” gombra."
-      },
-      "plamo": {
-        "language": {
-          "title": "Célnyelv",
-          "description": "A nyelv, amelyre a PLaMo lefordítja az átírást."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Átitatás távoli Orange Pi-kiszolgálón ezen számítógép helyett.",
-        "url": "Kiszolgáló URL"
+    "moawee": {
+      "server": "Kiszolgáló",
+      "serverDescription": "A MoaWee-kiszolgálód címe, ugyanaz, mint a Modellek oldalon. A MoaWee akkor is elvégezheti az utófeldolgozást, ha a diktálás ezen a számítógépen marad.",
+      "postProcessHint": "A MoaWee kezeli a memóriát: a szerver memóriájától függően (egy Orange Pi-n 4 GB) szükség szerint tölti be és ki a modelleket, és egyes lehetőségek nem érhetők el. A PLaMo csak fordít; a nagyobb modellek át is tudnak fogalmazni.",
+      "description": "Átitatás távoli MoaWee-kiszolgálón ezen számítógép helyett.",
+      "streaming": {
+        "title": "Valós idejű streamelés",
+        "description": "Beszéd közben rövid részletekben küldi a hangot a kiszolgálónak, így az átírás már a befejezés előtt elindul. Kikapcsolva a teljes felvétel a végén kerül elküldésre."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett mentve.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
-    "transcriptionFailedTitle": "Az átírás sikertelen"
+    "transcriptionFailedTitle": "Az átírás sikertelen",
+    "serverOutOfMemoryTitle": "Megtelt a szerver memóriája",
+    "serverOutOfMemory": "A MoaWee szervernek nincs elég memóriája ennek a modellnek a betöltéséhez. Válasszon kisebb modellt.",
+    "postProcessOutOfMemory": "A MoaWee szervernek nincs elég memóriája ehhez a modellhez, ezért az átirat változatlanul lett beillesztve. Válasszon kisebb modellt."
   },
   "notices": {
     "errorOne": "{{n}} hiba",

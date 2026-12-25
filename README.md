@@ -8,7 +8,19 @@ Handy is a cross-platform desktop application that provides simple, privacy-focu
 
 ## What this fork adds
 
-This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy) (based on v0.10.3) with a few changes I wanted for myself:
+This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy), kept close to upstream. It adds two things: it can hand the heavy work to **[MoaWee](https://github.com/ArthurReboulSalze/MoaWee)**, a small model server you run yourself, and it does more with post-processing.
+
+### Your own server, with MoaWee
+
+[MoaWee](https://github.com/ArthurReboulSalze/MoaWee) runs speech-to-text, translation, chat and text-to-speech models on a machine of your choice, down to a 4 GB Orange Pi Zero 3W. It is off until you turn it on, and your audio goes to your server on your network, not to a cloud service.
+
+- **Dictate through the server.** MoaWee sits on the Models page: turn it on, enter the server's address, and it transcribes instead of this computer, which loads no speech model meanwhile.
+- **Real-time streaming.** Audio is sent in chunks, cut at your pauses, while you speak, so the text is nearly ready when you stop.
+- **Language and clean transcript.** Both are set right there, next to the server.
+- **Post-processing on the server.** Pick MoaWee as the provider and one of its models, even if you keep transcribing on your computer. A "Plamo example" prompt is included for translating into English with PLaMo.
+- **Memory is taken care of.** The server loads and unloads models as needed. When a model does not fit, Handy says so in your language instead of failing silently.
+
+### Dictation and post-processing
 
 - **Multiple post-processing shortcuts.** Instead of one shortcut, you can build a list of them. Each row binds a key combination to one of your prompts and gives it a 3-letter tag. While you are recording, the tags appear above the overlay as small pink text chips — click one to apply that prompt to the dictation in flight. A tag you clicked stays underlined for the following dictations until you click it again, and a dictation started by a shortcut key shows its tag with an overline.
 - **Multiple custom API providers.** The API section lets you add as many custom providers as you want (any OpenAI- or Anthropic-compatible endpoint), each with its own name, base URL, API format, key and model. Switching between them is just a dropdown pick, and you can rename or delete them.

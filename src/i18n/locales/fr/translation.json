@@ -399,6 +399,7 @@
       "title": "Modèles",
       "changeLanguages": "Modifier les langues",
       "sections": {
+        "server": "Sur votre serveur",
         "yours": "Sur cet ordinateur",
         "fits": "Pour vos langues",
         "untested": "Non testés"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Réanalyser",
         "tooltip": "Réanalyser pour détecter les modèles ajoutés au dossier des modèles ou au cache Hugging Face en dehors de Handy"
-      }
+      },
+      "transcriptionTitle": "Modèle pour la transcription",
+      "postProcessingTitle": "Modèle pour le post-traitement"
     },
     "languages": {
       "title": "Langues"
@@ -713,12 +716,6 @@
         "cancel": "Annuler",
         "selectToEdit": "Sélectionnez un prompt ci-dessus pour voir et modifier ses détails.",
         "createFirst": "Cliquez sur 'Créer un nouveau prompt' ci-dessus pour créer votre premier prompt de post-traitement."
-      },
-      "plamo": {
-        "language": {
-          "title": "Langue cible",
-          "description": "La langue dans laquelle PLaMo traduit votre transcription."
-        }
       }
     },
     "history": {
@@ -930,15 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transcrire sur un serveur Orange Pi distant plutôt que sur cet ordinateur.",
-        "url": "URL du serveur",
-        "streaming": {
-          "title": "Streaming en temps réel",
-          "description": "Envoie l'audio au Pi par tranches courtes pendant que tu parles, pour qu'il commence à transcrire avant la fin. Désactivé, la dictée entière est envoyée à la fin."
-        }
+    "moawee": {
+      "server": "Serveur",
+      "serverDescription": "L'adresse de ton serveur MoaWee, la même que sur la page Modèles. MoaWee peut faire le post-traitement même quand la dictée reste sur cet ordinateur.",
+      "postProcessHint": "MoaWee gère la mémoire : selon celle du serveur (4 Go sur un Orange Pi), il charge et décharge les modèles au besoin, et certaines options ne sont pas disponibles. PLaMo ne fait que traduire ; les modèles plus gros savent aussi reformuler.",
+      "description": "Transcrire sur un serveur MoaWee distant plutôt que sur cet ordinateur.",
+      "streaming": {
+        "title": "Streaming en temps réel",
+        "description": "Envoie l'audio au serveur par tranches courtes pendant que tu parles, pour qu'il commence à transcrire avant la fin. Désactivé, la dictée entière est envoyée à la fin."
       }
     }
   },
@@ -999,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
     "filePostProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été enregistrée telle quelle.",
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
-    "transcriptionFailedTitle": "Échec de la transcription"
+    "transcriptionFailedTitle": "Échec de la transcription",
+    "serverOutOfMemoryTitle": "Mémoire du serveur pleine",
+    "serverOutOfMemory": "Le serveur MoaWee n'a pas assez de mémoire pour charger ce modèle. Choisis un modèle plus petit.",
+    "postProcessOutOfMemory": "Le serveur MoaWee n'a pas assez de mémoire pour ce modèle : la transcription a été collée telle quelle. Choisis un modèle plus petit."
   },
   "notices": {
     "errorOne": "{{n}} erreur",

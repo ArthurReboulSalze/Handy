@@ -399,6 +399,7 @@
       "title": "Models",
       "changeLanguages": "Change languages",
       "sections": {
+        "server": "On your server",
         "yours": "On this computer",
         "fits": "For your languages",
         "untested": "Untested"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Rescan",
         "tooltip": "Rescan for models added to the models folder or Hugging Face cache outside Handy"
-      }
+      },
+      "transcriptionTitle": "Model for transcription",
+      "postProcessingTitle": "Model for post-processing"
     },
     "languages": {
       "title": "Languages"
@@ -713,12 +716,6 @@
         "cancel": "Cancel",
         "selectToEdit": "Select a prompt above to view and edit its details.",
         "createFirst": "Click 'Create New Prompt' above to create your first post-processing prompt."
-      },
-      "plamo": {
-        "language": {
-          "title": "Target Language",
-          "description": "The language PLaMo translates your transcript into."
-        }
       }
     },
     "history": {
@@ -930,15 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transcribe on a remote Orange Pi server instead of on this computer.",
-        "url": "Server URL",
-        "streaming": {
-          "title": "Real-time streaming",
-          "description": "Send audio to the Pi in short chunks while you speak, so it starts transcribing before you finish. Off sends the whole recording at the end."
-        }
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Your MoaWee server's address, the same as on the Models page. MoaWee can post-process even when dictation stays on this computer.",
+      "postProcessHint": "MoaWee manages memory: depending on what the server has (4 GB on an Orange Pi), it loads and unloads models as needed and some options are unavailable. PLaMo only translates; larger models can also rephrase.",
+      "description": "Transcribe on a remote MoaWee server instead of on this computer.",
+      "streaming": {
+        "title": "Real-time streaming",
+        "description": "Sends audio to the server in short chunks while you speak, so transcription starts before you finish. Off sends the whole recording at the end."
       }
     }
   },
@@ -999,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
     "filePostProcessFailed": "Post Process didn't finish, so the transcript was saved as is.",
     "fileTranscriptionFailedTitle": "File Transcription Failed",
-    "transcriptionFailedTitle": "Transcription Failed"
+    "transcriptionFailedTitle": "Transcription Failed",
+    "serverOutOfMemoryTitle": "Server Out of Memory",
+    "serverOutOfMemory": "The MoaWee server doesn't have enough memory to load this model. Choose a smaller model.",
+    "postProcessOutOfMemory": "The MoaWee server doesn't have enough memory for this model, so the transcript was pasted as is. Choose a smaller model."
   },
   "notices": {
     "errorOne": "{{n}} error",

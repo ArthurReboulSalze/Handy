@@ -12,7 +12,8 @@ import {
 import ModelStatusButton from "./ModelStatusButton";
 import ModelDropdown from "./ModelDropdown";
 import DownloadProgressDisplay from "./DownloadProgressDisplay";
-import { RemotePiSettings } from "./RemotePiSettings";
+import { useSettings } from "../../hooks/useSettings";
+import { MOAWEE_NAME } from "@/lib/moawee";
 
 import { ModelStateEvent } from "@/lib/types/events";
 
@@ -39,6 +40,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
     selectModel,
   } = useModelStore();
   const modelsLocked = useModelsLocked();
+  const { getSetting, updateSetting } = useSettings();
+  // MoaWee is a choice like any model: while on, the server transcribes.
+  const moaweeActive = getSetting("remote_transcription_enabled") || false;
 
   const [modelStatus, setModelStatus] = useState<ModelStatus>("unloaded");
   const [modelError, setModelError] = useState<string | null>(null);
@@ -147,10 +151,20 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
     };
   }, [selectModel]);
 
+  const handleMoaWeeSelect = () => {
+    setShowModelDropdown(false);
+    if (!moaweeActive) void updateSetting("remote_transcription_enabled", true);
+  };
+
   const handleModelSelect = async (modelId: string) => {
+    setShowModelDropdown(false);
+    if (moaweeActive) {
+      await updateSetting("remote_transcription_enabled", false);
+      // Already the selected model: it only had to take over from MoaWee.
+      if (modelId === currentModel) return;
+    }
     setPendingModelId(modelId);
     setModelError(null);
-    setShowModelDropdown(false);
     const success = await selectModel(modelId);
     if (!success) {
       setPendingModelId(null);
@@ -191,6 +205,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
       }
     }
 
+    if (moaweeActive) return MOAWEE_NAME;
+
     const currentModelInfo = models.find((m) => m.id === displayModelId);
 
     switch (modelStatus) {
@@ -223,6 +239,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
   const getDisplayStatus = (): ModelStatus => {
     if (Object.keys(verifyingModels).length > 0) return "verifying";
     if (Object.keys(downloadProgress).length > 0) return "downloading";
+    // Nothing to load here: the server holds the model.
+    if (moaweeActive) return "ready";
     return modelStatus;
   };
 
@@ -245,15 +263,14 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
             currentModelId={displayModelId}
             locked={modelsLocked}
             onModelSelect={handleModelSelect}
+            moaweeActive={moaweeActive}
+            onMoaWeeSelect={handleMoaWeeSelect}
           />
         )}
       </div>
 
       {/* Download Progress Bar for Models */}
       <DownloadProgressDisplay downloadProgress={downloadProgress} />
-
-      {/* Orange Pi override of the local engine */}
-      <RemotePiSettings />
     </>
   );
 };

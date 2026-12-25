@@ -399,6 +399,7 @@
       "title": "Models",
       "changeLanguages": "Canvia les llengües",
       "sections": {
+        "server": "Al vostre servidor",
         "yours": "En aquest ordinador",
         "fits": "Per a les vostres llengües",
         "untested": "Sense provar"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Torna a cercar",
         "tooltip": "Torna a cercar models afegits a la carpeta de models o a la memòria cau de Hugging Face des de fora del Handy"
-      }
+      },
+      "transcriptionTitle": "Model per a la transcripció",
+      "postProcessingTitle": "Model per al postprocessament"
     },
     "languages": {
       "title": "Llengües"
@@ -713,12 +716,6 @@
         "cancel": "Cancel·leu",
         "selectToEdit": "Seleccioneu una indicació more amunt per veure'n i editar-ne els detalls.",
         "createFirst": "Feu clic a «Creeu una indicació nova» més amunt per crear la primera indicació de postprocessament."
-      },
-      "plamo": {
-        "language": {
-          "title": "Llengua de destinació",
-          "description": "La llengua a la qual PLaMo tradueix la transcripció."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transcripció en un servidor Orange Pi remot en lloc d'aquest ordinador.",
-        "url": "URL del servidor"
+    "moawee": {
+      "server": "Servidor",
+      "serverDescription": "L'adreça del teu servidor MoaWee, la mateixa que a la pàgina Models. MoaWee pot fer el postprocessament fins i tot quan el dictat es fa en aquest ordinador.",
+      "postProcessHint": "MoaWee gestiona la memòria: segons la del servidor (4 GB en una Orange Pi), carrega i descarrega models quan cal i algunes opcions no estan disponibles. PLaMo només tradueix; els models més grans també poden reformular.",
+      "description": "Transcripció en un servidor MoaWee remot en lloc d'aquest ordinador.",
+      "streaming": {
+        "title": "Transmissió en temps real",
+        "description": "Envia l'àudio al servidor en fragments curts mentre parles, perquè la transcripció comenci abans que acabis. Desactivat, s'envia tota la gravació al final."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
-    "transcriptionFailedTitle": "La transcripció ha fallat"
+    "transcriptionFailedTitle": "La transcripció ha fallat",
+    "serverOutOfMemoryTitle": "Memòria del servidor plena",
+    "serverOutOfMemory": "El servidor MoaWee no té prou memòria per carregar aquest model. Tria un model més petit.",
+    "postProcessOutOfMemory": "El servidor MoaWee no té prou memòria per a aquest model, així que la transcripció s'ha enganxat tal com era. Tria un model més petit."
   },
   "notices": {
     "errorOne": "{{n}} error",

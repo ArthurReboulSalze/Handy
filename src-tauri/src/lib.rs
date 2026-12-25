@@ -17,6 +17,7 @@ mod languages;
 mod llm_client;
 mod managers;
 mod memory;
+mod moawee_session;
 mod notices;
 mod overlay;
 mod paste_tx;
@@ -208,6 +209,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         TranscriptionManager::new(app_handle, model_manager.clone())
             .expect("Failed to initialize transcription manager"),
     );
+    transcription_manager.look_for_remote_sessions();
     let recording_manager = Arc::new(
         AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
@@ -331,14 +333,35 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "quit" => {
                 app.exit(0);
             }
+            "moawee_select" => {
+                // Unloading the local model can wait on a transcription.
+                let app_clone = app.clone();
+                std::thread::spawn(move || {
+                    let tm = app_clone.state::<Arc<TranscriptionManager>>();
+                    commands::set_moawee_transcription(&app_clone, &tm, true);
+                    // Clicking the checked entry unchecks it: redraw it checked.
+                    tray::rebuild_tray_menu(&app_clone);
+                });
+            }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
-                let current_model = settings::get_settings(app).selected_model;
-                if model_id == current_model {
+                let settings = settings::get_settings(app);
+                let from_moawee = settings.remote_transcription_enabled;
+                let already_selected = model_id == settings.selected_model;
+                if already_selected && !from_moawee {
                     return;
                 }
                 let app_clone = app.clone();
                 std::thread::spawn(move || {
+                    if from_moawee {
+                        let tm = app_clone.state::<Arc<TranscriptionManager>>();
+                        commands::set_moawee_transcription(&app_clone, &tm, false);
+                        // It only had to take over from MoaWee; the next
+                        // dictation loads it.
+                        if already_selected {
+                            return;
+                        }
+                    }
                     match commands::models::switch_active_model(&app_clone, &model_id) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);

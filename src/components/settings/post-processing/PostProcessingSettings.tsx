@@ -22,6 +22,7 @@ import { usePostProcessProviderState } from "../PostProcessingSettingsApi/usePos
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { PostProcessBindingsSettings } from "./PostProcessBindingsSettings";
+import { MoaWeeAddressField } from "@/components/moawee/MoaWeeAddressField";
 
 const PostProcessingSettingsApiComponent: React.FC = () => {
   const { t } = useTranslation();
@@ -165,26 +166,44 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             </SettingContainer>
           )}
 
-          <SettingContainer
-            title={t("settings.postProcessing.api.apiKey.title")}
-            description={t("settings.postProcessing.api.apiKey.description")}
-            descriptionMode="tooltip"
-            layout="horizontal"
-            grouped={true}
-            grow={true}
-          >
-            <div className="flex items-center gap-2 w-full max-w-[380px]">
-              <ApiKeyField
-                value={state.apiKey}
-                onBlur={state.handleApiKeyChange}
-                placeholder={t(
-                  "settings.postProcessing.api.apiKey.placeholder",
-                )}
-                disabled={state.isApiKeyUpdating}
-                className="flex-1 min-w-0"
-              />
-            </div>
-          </SettingContainer>
+          {/* MoaWee has no key. Its address is the one of the Models page:
+              it may serve post-processing alone, beside a local model. */}
+          {state.isMoaWeeProvider && (
+            <SettingContainer
+              title={t("settings.moawee.server")}
+              description={t("settings.moawee.serverDescription")}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+              grow={true}
+            >
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
+                <MoaWeeAddressField className="flex-1" />
+              </div>
+            </SettingContainer>
+          )}
+          {!state.isMoaWeeProvider && (
+            <SettingContainer
+              title={t("settings.postProcessing.api.apiKey.title")}
+              description={t("settings.postProcessing.api.apiKey.description")}
+              descriptionMode="tooltip"
+              layout="horizontal"
+              grouped={true}
+              grow={true}
+            >
+              <div className="flex items-center gap-2 w-full max-w-[380px]">
+                <ApiKeyField
+                  value={state.apiKey}
+                  onBlur={state.handleApiKeyChange}
+                  placeholder={t(
+                    "settings.postProcessing.api.apiKey.placeholder",
+                  )}
+                  disabled={state.isApiKeyUpdating}
+                  className="flex-1 min-w-0"
+                />
+              </div>
+            </SettingContainer>
+          )}
         </>
       )}
 
@@ -229,6 +248,11 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
               />
             </ResetButton>
           </div>
+          {state.isMoaWeeProvider && (
+            <p className="mt-2 text-xs text-ink-3">
+              {t("settings.moawee.postProcessHint")}
+            </p>
+          )}
         </SettingContainer>
       )}
     </>
@@ -544,10 +568,6 @@ export const PostProcessingSettings: React.FC = () => {
 
       <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
         <PostProcessingSettingsPrompts />
-      </SettingsGroup>
-
-      <SettingsGroup title={t("settings.postProcessing.api.title")}>
-        <PostProcessingSettingsApi />
       </SettingsGroup>
     </div>
   );

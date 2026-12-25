@@ -8,6 +8,9 @@ import { ModelTableRow } from "@/components/shared/modelTable/ModelTableRow";
 import { formatModelSize } from "@/lib/utils/format";
 import { useModelStore } from "@/stores/modelStore";
 import { useModelsLocked } from "@/stores/transcriptionJobsStore";
+import { CleanTranscript } from "../CleanTranscript";
+import { LanguageSelector } from "../LanguageSelector";
+import { TranslateToEnglish } from "../TranslateToEnglish";
 import {
   cancelDownload,
   pickModel,
@@ -25,6 +28,10 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const percent = useModelStore(
     (s) => s.downloadProgress[entry.id]?.percentage ?? 0,
   );
+  const info = useModelStore((s) => s.models.find((m) => m.id === entry.id));
+  const cleans = info?.supports_transcript_style ?? false;
+  const picksLanguage = info?.supports_language_selection ?? false;
+  const translates = info?.supports_translation ?? false;
   const [asking, setAsking] = useState(false);
   // Pressed while locked: this row says why nothing happened.
   const [told, setTold] = useState(false);
@@ -172,34 +179,60 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
     </span>
   );
 
+  const settings = on && (picksLanguage || cleans || translates);
+
   return (
-    <ModelTableRow
-      entry={entry}
-      selected={on}
-      mark={mark}
-      download={download}
-      line={line}
-      slot={slot}
-      tail={ask || undefined}
-      inert={inert}
-      onDisk={onDisk}
-      onActivate={act}
-      onKeyDown={(e) => {
-        // Escape closes the delete question from its buttons too.
-        if (e.key === "Escape" && asking) {
-          e.preventDefault();
-          e.stopPropagation();
-          setAsking(false);
-          (e.currentTarget as HTMLElement).focus();
-          return;
-        }
-        if (e.target !== e.currentTarget) return;
-        if ((e.key === "Delete" || e.key === "Backspace") && deletable) {
-          e.preventDefault();
-          setAsking(true);
-        }
-      }}
-      hint={place === "remote" ? t("settings.models.download") : undefined}
-    />
+    // Its settings open inside the same cell, as MoaWee's do.
+    <div
+      className={`flex flex-none flex-col rounded-control ${settings ? "bg-line pb-[6px]" : ""}`}
+    >
+      <ModelTableRow
+        entry={entry}
+        selected={on}
+        mark={mark}
+        download={download}
+        line={line}
+        slot={slot}
+        tail={ask || undefined}
+        inert={inert}
+        onDisk={onDisk}
+        onActivate={act}
+        onKeyDown={(e) => {
+          // Escape closes the delete question from its buttons too.
+          if (e.key === "Escape" && asking) {
+            e.preventDefault();
+            e.stopPropagation();
+            setAsking(false);
+            (e.currentTarget as HTMLElement).focus();
+            return;
+          }
+          if (e.target !== e.currentTarget) return;
+          if ((e.key === "Delete" || e.key === "Backspace") && deletable) {
+            e.preventDefault();
+            setAsking(true);
+          }
+        }}
+        hint={place === "remote" ? t("settings.models.download") : undefined}
+      />
+      {/* Their text lines up with the names. */}
+      {settings && (
+        <div className="ps-[26px]">
+          {picksLanguage && info && (
+            <LanguageSelector
+              descriptionMode="tooltip"
+              grouped={true}
+              modelId={info.id}
+              supportedLanguages={info.supported_languages}
+            />
+          )}
+          {cleans && (
+            <CleanTranscript descriptionMode="tooltip" grouped={true} />
+          )}
+          {translates && (
+            <TranslateToEnglish descriptionMode="tooltip" grouped={true} />
+          )}
+        </div>
+      )}
+    </div>
   );
 };

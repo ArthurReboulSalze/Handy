@@ -399,6 +399,7 @@
       "title": "מודלים",
       "changeLanguages": "שנה שפות",
       "sections": {
+        "server": "בשרת שלך",
         "yours": "במחשב הזה",
         "fits": "עבור השפות שלך",
         "untested": "לא נבדקו"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "סריקה מחדש",
         "tooltip": "סריקה מחדש לאיתור מודלים שנוספו לתיקיית המודלים או למטמון של Hugging Face מחוץ ל-Handy"
-      }
+      },
+      "transcriptionTitle": "מודל לתמלול",
+      "postProcessingTitle": "מודל לעיבוד שלאחר מכן"
     },
     "languages": {
       "title": "שפות"
@@ -713,12 +716,6 @@
         "cancel": "ביטול",
         "selectToEdit": "בחר פרומפט למעלה כדי לצפות בפרטים שלו ולערוך אותם.",
         "createFirst": "לחץ על 'צור פרומפט חדש' למעלה כדי ליצור את פרומפט העיבוד הראשון שלך."
-      },
-      "plamo": {
-        "language": {
-          "title": "שפת יעד",
-          "description": "השפה אליה PLaMo מתרגם את התמליל שלך."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "תמלול בשרת Orange Pi מרוחק במקום במחשב זה.",
-        "url": "כתובת URL של השרת"
+    "moawee": {
+      "server": "שרת",
+      "serverDescription": "הכתובת של שרת MoaWee שלך, זהה לזו שבדף המודלים. MoaWee יכול לבצע עיבוד לאחר גם כשההכתבה נשארת במחשב זה.",
+      "postProcessHint": "MoaWee מנהל את הזיכרון: בהתאם לזיכרון של השרת (4 GB ב-Orange Pi), הוא טוען ופורק מודלים לפי הצורך, וחלק מהאפשרויות אינן זמינות. PLaMo רק מתרגם; מודלים גדולים יותר יכולים גם לנסח מחדש.",
+      "description": "תמלול בשרת MoaWee מרוחק במקום במחשב זה.",
+      "streaming": {
+        "title": "הזרמה בזמן אמת",
+        "description": "שולח את השמע לשרת במקטעים קצרים בזמן הדיבור, כך שהתמלול מתחיל לפני שסיימת. כשהאפשרות כבויה, ההקלטה כולה נשלחת בסוף."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "תומלל ללא עיבוד משלים",
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
-    "transcriptionFailedTitle": "התמלול נכשל"
+    "transcriptionFailedTitle": "התמלול נכשל",
+    "serverOutOfMemoryTitle": "זיכרון השרת מלא",
+    "serverOutOfMemory": "אין בשרת MoaWee מספיק זיכרון כדי לטעון את המודל הזה. בחרו מודל קטן יותר.",
+    "postProcessOutOfMemory": "אין בשרת MoaWee מספיק זיכרון למודל הזה, ולכן התמלול הודבק כפי שהוא. בחרו מודל קטן יותר."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

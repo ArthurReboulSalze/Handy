@@ -399,6 +399,7 @@
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
       "sections": {
+        "server": "Op je server",
         "yours": "Op deze computer",
         "fits": "Voor jouw talen",
         "untested": "Niet getest"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Opnieuw scannen",
         "tooltip": "Scannen naar modellen die buiten Handy om zijn toegevoegd aan de modellenmap of Hugging Face-cache"
-      }
+      },
+      "transcriptionTitle": "Model voor transcriptie",
+      "postProcessingTitle": "Model voor nabewerking"
     },
     "languages": {
       "title": "Talen"
@@ -713,12 +716,6 @@
         "cancel": "Annuleren",
         "selectToEdit": "Selecteer hierboven een prompt om de details te bekijken en te bewerken.",
         "createFirst": "Klik hierboven op 'Nieuwe prompt maken' om je eerste naverwerkingsprompt aan te maken."
-      },
-      "plamo": {
-        "language": {
-          "title": "Doeltaal",
-          "description": "De taal waarin PLaMo je transcript vertaalt."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Transcribeer op een externe Orange Pi-server in plaats van op deze computer.",
-        "url": "Server-URL"
+    "moawee": {
+      "server": "Server",
+      "serverDescription": "Het adres van je MoaWee-server, hetzelfde als op de pagina Modellen. MoaWee kan de nabewerking doen, ook als het dicteren op deze computer blijft.",
+      "postProcessHint": "MoaWee beheert het geheugen: afhankelijk van het geheugen van de server (4 GB op een Orange Pi) laadt en ontlaadt het modellen wanneer nodig, en sommige opties zijn niet beschikbaar. PLaMo vertaalt alleen; grotere modellen kunnen ook herformuleren.",
+      "description": "Transcribeer op een externe MoaWee-server in plaats van op deze computer.",
+      "streaming": {
+        "title": "Realtime streaming",
+        "description": "Stuurt de audio in korte stukken naar de server terwijl je spreekt, zodat het transcriberen begint voordat je klaar bent. Uitgeschakeld wordt de hele opname aan het einde verstuurd."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
-    "transcriptionFailedTitle": "Transcriptie mislukt"
+    "transcriptionFailedTitle": "Transcriptie mislukt",
+    "serverOutOfMemoryTitle": "Servergeheugen vol",
+    "serverOutOfMemory": "De MoaWee-server heeft niet genoeg geheugen om dit model te laden. Kies een kleiner model.",
+    "postProcessOutOfMemory": "De MoaWee-server heeft niet genoeg geheugen voor dit model, dus de transcriptie is ongewijzigd geplakt. Kies een kleiner model."
   },
   "notices": {
     "errorOne": "{{n}} fout",

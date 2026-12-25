@@ -399,6 +399,7 @@
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",
       "sections": {
+        "server": "Sunucunuzda",
         "yours": "Bu bilgisayarda",
         "fits": "Dilleriniz için",
         "untested": "Test edilmemiş"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "Yeniden Tara",
         "tooltip": "Handy dışında modeller klasörüne veya Hugging Face önbelleğine eklenen modelleri yeniden tara"
-      }
+      },
+      "transcriptionTitle": "Transkripsiyon modeli",
+      "postProcessingTitle": "Son işleme modeli"
     },
     "languages": {
       "title": "Diller"
@@ -713,12 +716,6 @@
         "cancel": "İptal",
         "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
         "createFirst": "İlk son işlem promptunuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın."
-      },
-      "plamo": {
-        "language": {
-          "title": "Hedef Dil",
-          "description": "PLaMo'nun transkripsiyonunuzu çevirdiği dil."
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "Bu bilgisayar yerine uzak bir Orange Pi sunucusunda transkripsiyon yapın.",
-        "url": "Sunucu URL'si"
+    "moawee": {
+      "server": "Sunucu",
+      "serverDescription": "MoaWee sunucunuzun adresi, Modeller sayfasındakiyle aynı. Dikte bu bilgisayarda kalsa bile MoaWee son işlemeyi yapabilir.",
+      "postProcessHint": "MoaWee belleği yönetir: sunucunun belleğine göre (Orange Pi'de 4 GB) modelleri gerektiğinde yükler ve boşaltır; bazı seçenekler kullanılamaz. PLaMo yalnızca çeviri yapar; daha büyük modeller metni yeniden de ifade edebilir.",
+      "description": "Bu bilgisayar yerine uzak bir MoaWee sunucusunda transkripsiyon yapın.",
+      "streaming": {
+        "title": "Gerçek Zamanlı Akış",
+        "description": "Siz konuşurken sesi kısa parçalar hâlinde sunucuya gönderir, böylece transkripsiyon siz bitirmeden başlar. Kapalıyken kaydın tamamı sonda gönderilir."
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
-    "transcriptionFailedTitle": "Transkripsiyon başarısız oldu"
+    "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
+    "serverOutOfMemoryTitle": "Sunucu Belleği Dolu",
+    "serverOutOfMemory": "MoaWee sunucusunda bu modeli yüklemek için yeterli bellek yok. Daha küçük bir model seçin.",
+    "postProcessOutOfMemory": "MoaWee sunucusunda bu model için yeterli bellek olmadığından döküm olduğu gibi yapıştırıldı. Daha küçük bir model seçin."
   },
   "notices": {
     "errorOne": "{{n}} hata",

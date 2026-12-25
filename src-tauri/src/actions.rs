@@ -104,6 +104,18 @@ const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// client only bounds connecting, so an endpoint that accepts the request and
 /// never answers would otherwise hold the dictation until a proxy gives up.
 const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
+/// MoaWee may first have to load the model asked for, up to two minutes for
+/// its biggest; its gateway gives up loading after three.
+const MOAWEE_POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(200);
+
+/// The deadline for post-processing with this provider.
+fn post_process_timeout(provider_id: &str) -> Duration {
+    if provider_id == crate::settings::MOAWEE_PROVIDER_ID {
+        MOAWEE_POST_PROCESS_TIMEOUT
+    } else {
+        POST_PROCESS_TIMEOUT
+    }
+}
 
 /// Bumped per recording session, so a late paste from an earlier session
 /// doesn't reset the tray or hide the overlay of a newer one.
@@ -321,6 +333,36 @@ enum PostProcessOutcome {
     /// The user asked for it, but it couldn't run or produced nothing, so the
     /// transcript goes out as it is.
     Failed,
+    /// Like `Failed`, with the provider's own reason, worth showing: MoaWee
+    /// refusing a model that would not fit in its memory, for instance.
+    Refused(String),
+    /// MoaWee refused to load the model for lack of memory.
+    OutOfMemory,
+}
+
+/// The reason in a MoaWee error answer, `{"error": {"message": ...}}`, which
+/// `llm_client` quotes after the status.
+fn moawee_refusal(error: &str) -> Option<String> {
+    let body: serde_json::Value = serde_json::from_str(&error[error.find('{')?..]).ok()?;
+    body.get("error")?
+        .get("message")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// The notice a failed transcription earns: a full MoaWee server is explained
+/// in the user's language, anything else quotes the error.
+pub(crate) fn transcription_failure_notice(
+    error: &anyhow::Error,
+    otherwise: NoticeCode,
+    source: NoticeSource,
+) -> Notice {
+    match error.downcast_ref::<crate::pi_pipeline::PipelineError>() {
+        Some(crate::pi_pipeline::PipelineError::OutOfMemory(_)) => {
+            Notice::new(NoticeCode::ServerOutOfMemory, source)
+        }
+        _ => Notice::new(otherwise, source).with_detail(error.to_string()),
+    }
 }
 
 async fn post_process_transcription(
@@ -511,7 +553,7 @@ async fn post_process_transcription(
     {
         Ok(Some(content)) => {
             let content = strip_invisible_chars(strip_think_block(&content));
-            let content = if provider.id == crate::settings::PLAMO_PROVIDER_ID {
+            let content = if provider.id == crate::settings::MOAWEE_PROVIDER_ID {
                 strip_plamo_echo(&content)
             } else {
                 content
@@ -533,6 +575,16 @@ async fn post_process_transcription(
                 provider.id,
                 e
             );
+            if provider.id == crate::settings::MOAWEE_PROVIDER_ID {
+                if e.find('{')
+                    .is_some_and(|start| crate::pi_pipeline::is_out_of_memory(&e[start..]))
+                {
+                    return PostProcessOutcome::OutOfMemory;
+                }
+                if let Some(reason) = moawee_refusal(&e) {
+                    return PostProcessOutcome::Refused(reason);
+                }
+            }
             PostProcessOutcome::Failed
         }
     }
@@ -544,6 +596,10 @@ pub(crate) struct ProcessedTranscription {
     pub post_process_prompt: Option<String>,
     /// `final_text` is the bare transcript because post-processing failed.
     pub post_process_failed: bool,
+    /// Why, when the provider said.
+    pub post_process_failure: Option<String>,
+    /// MoaWee had no room left for the post-processing model.
+    pub post_process_out_of_memory: bool,
 }
 
 pub(crate) async fn process_transcription_output(
@@ -557,6 +613,8 @@ pub(crate) async fn process_transcription_output(
     let mut post_processed_text: Option<String> = None;
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_failed = false;
+    let mut post_process_failure: Option<String> = None;
+    let mut post_process_out_of_memory = false;
 
     if post_process {
         // A reply that's blank once cleaned is no better than none.
@@ -565,25 +623,11 @@ pub(crate) async fn process_transcription_output(
             .as_ref()
             .map(|prompt| prompt.prompt.clone())
             .unwrap_or_default();
-        // PLaMo on the Pi has no model list endpoint; give it its fixed model
-        // when it was picked without one configured.
-        let mut effective = settings.clone();
-        if settings.post_process_provider_id == crate::settings::PLAMO_PROVIDER_ID
-            && effective
-                .post_process_models
-                .get(crate::settings::PLAMO_PROVIDER_ID)
-                .map(|m| m.trim().is_empty())
-                .unwrap_or(true)
-        {
-            effective.post_process_models.insert(
-                crate::settings::PLAMO_PROVIDER_ID.to_string(),
-                "plamo-3-translate".to_string(),
-            );
-        }
+        let deadline = post_process_timeout(&settings.post_process_provider_id);
         let outcome = if selected_prompt.is_some() {
             match tokio::time::timeout(
-                POST_PROCESS_TIMEOUT,
-                post_process_transcription(&effective, &prompt_text, &final_text),
+                deadline,
+                post_process_transcription(&settings, &prompt_text, &final_text),
             )
             .await
             {
@@ -593,7 +637,7 @@ pub(crate) async fn process_transcription_output(
                 Err(_) => {
                     warn!(
                         "Post-processing timed out after {:?}; pasting the original transcription",
-                        POST_PROCESS_TIMEOUT
+                        deadline
                     );
                     PostProcessOutcome::Failed
                 }
@@ -604,6 +648,19 @@ pub(crate) async fn process_transcription_output(
         match outcome {
             PostProcessOutcome::Skipped => {}
             PostProcessOutcome::Failed => post_process_failed = true,
+            PostProcessOutcome::Refused(reason) => {
+                post_process_failed = true;
+                post_process_failure = Some(reason);
+            }
+            PostProcessOutcome::OutOfMemory => {
+                post_process_failed = true;
+                post_process_out_of_memory = true;
+                // The notice says why; the model's name is all it needs.
+                post_process_failure = settings
+                    .post_process_models
+                    .get(crate::settings::MOAWEE_PROVIDER_ID)
+                    .cloned();
+            }
             PostProcessOutcome::Done(processed_text) => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
@@ -617,6 +674,8 @@ pub(crate) async fn process_transcription_output(
         post_processed_text,
         post_process_prompt,
         post_process_failed,
+        post_process_failure,
+        post_process_out_of_memory,
     }
 }
 
@@ -647,7 +706,8 @@ impl ShortcutAction for TranscribeAction {
 
         // Don't open the mic if nothing can transcribe the recording. A load
         // started above reports its own failure; one already running doesn't.
-        if !tm.is_model_loaded() {
+        // MoaWee transcribes on its own machine and needs no model here.
+        if !settings.remote_transcription_enabled && !tm.is_model_loaded() {
             if selected_model.is_empty() {
                 warn!("Not starting recording: no model is selected");
                 tm.raise_no_model_selected();
@@ -714,10 +774,16 @@ impl ShortcutAction for TranscribeAction {
         // Use the app-facing model capability as the single pre-recording source
         // for live streaming decisions. Unknown support is represented as false
         // until the model registry is updated by discovery or runtime load.
-        let model_supports_streaming = selected_model_info
-            .as_ref()
-            .map(|m| m.supports_streaming)
-            .unwrap_or(false);
+        // MoaWee takes the selected model's place, and streams if it has
+        // sessions.
+        let model_supports_streaming = if settings.remote_transcription_enabled {
+            settings.remote_streaming_enabled && tm.has_remote_sessions()
+        } else {
+            selected_model_info
+                .as_ref()
+                .map(|m| m.supports_streaming)
+                .unwrap_or(false)
+        };
         let vad_policy = if !settings.vad_enabled {
             VadPolicy::Disabled
         } else if model_supports_streaming {
@@ -733,10 +799,14 @@ impl ShortcutAction for TranscribeAction {
             long_form: false,
         };
         if settings.remote_transcription_enabled && settings.remote_streaming_enabled {
-            // Remote mode: send audio to the Pi in chunks while speaking
-            // instead of decoding live locally (no model is loaded).
-            tm.start_remote_stream();
-        } else if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
+            // Send the audio to the server while the person speaks, with a
+            // preview only when there is a window to show it in.
+            tm.start_remote_stream(
+                model_supports_streaming && settings.overlay_style == OverlayStyle::Live,
+            );
+        } else if !settings.remote_transcription_enabled
+            && live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None
+        {
             tm.start_stream();
         }
         let plan_elapsed = plan_started.elapsed();
@@ -1047,6 +1117,12 @@ impl ShortcutAction for TranscribeAction {
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
                                 let post_process_failed = processed.post_process_failed;
+                                let post_process_failure = processed.post_process_failure.clone();
+                                let post_process_code = if processed.post_process_out_of_memory {
+                                    NoticeCode::PostProcessOutOfMemory
+                                } else {
+                                    NoticeCode::PostProcessFailed
+                                };
                                 let rm_for_paste = Arc::clone(&rm);
                                 // Taken before the paste thread exists, and so
                                 // before the next session can start.
@@ -1085,9 +1161,10 @@ impl ShortcutAction for TranscribeAction {
                                                     }
                                                     let notice = post_process_failed.then(|| {
                                                         Notice::new(
-                                                            NoticeCode::PostProcessFailed,
+                                                            post_process_code,
                                                             NoticeSource::Dictation,
                                                         )
+                                                        .with_detail(post_process_failure)
                                                     });
                                                     (TranscriptionOutcome::Typed, notice)
                                                 }
@@ -1158,11 +1235,11 @@ impl ShortcutAction for TranscribeAction {
                             error!("Transcription failed: {}", err);
                             notices::raise(
                                 &ah,
-                                Notice::new(
+                                transcription_failure_notice(
+                                    &err,
                                     NoticeCode::TranscriptionFailed,
                                     NoticeSource::Dictation,
-                                )
-                                .with_detail(err.to_string()),
+                                ),
                             );
                             // Save entry with empty text so user can retry
                             if wav_saved {
@@ -1410,6 +1487,19 @@ mod tests {
         assert_eq!(
             run_post_process(&post_process_settings(&url), "hello"),
             PostProcessOutcome::Failed
+        );
+    }
+
+    #[test]
+    fn a_moawee_refusal_keeps_its_reason() {
+        let error = r#"API request failed with status 503 Service Unavailable: {"error": {"message": "MoaWee n'a pas assez de mémoire", "type": "server_error", "code": "insufficient_memory"}}"#;
+        assert_eq!(
+            super::moawee_refusal(error),
+            Some("MoaWee n'a pas assez de mémoire".to_string())
+        );
+        assert_eq!(
+            super::moawee_refusal("API request failed with status 502: Bad Gateway"),
+            None
         );
     }
 

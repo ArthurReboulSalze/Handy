@@ -66,6 +66,8 @@ struct MenuInputs {
     notice: Option<NoticeCode>,
     model_loaded: bool,
     selected_model: String,
+    /// The MoaWee server transcribes, in place of the selected model.
+    moawee_active: bool,
     /// `(id, name)` of downloaded models, sorted by name.
     downloaded_models: Vec<(String, String)>,
     locale: String,
@@ -390,6 +392,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             notice: notice.map(|notice| notice.code),
             model_loaded,
             selected_model: settings.selected_model,
+            moawee_active: settings.remote_transcription_enabled,
             downloaded_models,
             locale: settings.app_language,
             update_checks_enabled: settings.update_checks_enabled,
@@ -711,21 +714,34 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         )?
     } else {
         // Build model submenu — label is the active model name
-        let submenu_label = inputs
-            .downloaded_models
-            .iter()
-            .find(|(id, _)| *id == inputs.selected_model)
-            .map(|(_, name)| name.clone())
-            .unwrap_or_else(|| strings.model.clone());
+        let submenu_label = if inputs.moawee_active {
+            settings::MOAWEE_NAME.to_string()
+        } else {
+            inputs
+                .downloaded_models
+                .iter()
+                .find(|(id, _)| *id == inputs.selected_model)
+                .map(|(_, name)| name.clone())
+                .unwrap_or_else(|| strings.model.clone())
+        };
 
         let model_submenu =
             Submenu::with_id(app, "model_submenu", &submenu_label, !inputs.models_locked)?;
         for (id, name) in &inputs.downloaded_models {
-            let is_active = *id == inputs.selected_model;
+            let is_active = *id == inputs.selected_model && !inputs.moawee_active;
             let item_id = format!("model_select:{}", id);
             let item = CheckMenuItem::with_id(app, &item_id, name, true, is_active, None::<&str>)?;
             model_submenu.append(&item)?;
         }
+
+        model_submenu.append(&CheckMenuItem::with_id(
+            app,
+            "moawee_select",
+            settings::MOAWEE_NAME,
+            true,
+            inputs.moawee_active,
+            None::<&str>,
+        )?)?;
 
         let unload_model_i = MenuItem::with_id(
             app,
@@ -1056,6 +1072,7 @@ mod tests {
             notice: None,
             model_loaded: true,
             selected_model: "small".to_string(),
+            moawee_active: false,
             downloaded_models: vec![("small".to_string(), "Small".to_string())],
             locale: "en".to_string(),
             update_checks_enabled: true,

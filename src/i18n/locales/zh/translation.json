@@ -399,6 +399,7 @@
       "title": "模型",
       "changeLanguages": "更改语言",
       "sections": {
+        "server": "在你的服务器上",
         "yours": "在这台电脑上",
         "fits": "适合您的语言",
         "untested": "未测试"
@@ -435,7 +436,9 @@
       "rescan": {
         "label": "重新扫描",
         "tooltip": "重新扫描在 Handy 之外添加到模型文件夹或 Hugging Face 缓存中的模型"
-      }
+      },
+      "transcriptionTitle": "转写模型",
+      "postProcessingTitle": "后处理模型"
     },
     "languages": {
       "title": "语言"
@@ -713,12 +716,6 @@
         "cancel": "取消",
         "selectToEdit": "选择上方的提示词以查看和编辑其详细信息。",
         "createFirst": "点击上方的「创建新提示词」来创建您的第一个后处理提示词。"
-      },
-      "plamo": {
-        "language": {
-          "title": "目标语言",
-          "description": "PLaMo 将转录文本翻译成的语言。"
-        }
       }
     },
     "history": {
@@ -930,11 +927,14 @@
         }
       }
     },
-    "model": {
-      "remotePi": {
-        "title": "Orange Pi",
-        "description": "在远程 Orange Pi 服务器上进行转录，而不是在本机上。",
-        "url": "服务器 URL"
+    "moawee": {
+      "server": "服务器",
+      "serverDescription": "你的 MoaWee 服务器地址，与模型页面上的相同。即使听写仍在本机进行，MoaWee 也可以做后处理。",
+      "postProcessHint": "MoaWee 会管理内存：根据服务器内存大小（Orange Pi 为 4 GB）按需加载和卸载模型，部分选项不可用。PLaMo 只能翻译；更大的模型还能改写。",
+      "description": "在远程 MoaWee 服务器上进行转录，而不是在本机上。",
+      "streaming": {
+        "title": "实时流式传输",
+        "description": "在你说话时将音频分成短片段发送到服务器，这样在你说完之前就开始转录。关闭后，整段录音会在结束时发送。"
       }
     }
   },
@@ -995,7 +995,10 @@
     "filePostProcessFailedTitle": "已转录，未经后处理",
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "fileTranscriptionFailedTitle": "文件转录失败",
-    "transcriptionFailedTitle": "转录失败"
+    "transcriptionFailedTitle": "转录失败",
+    "serverOutOfMemoryTitle": "服务器内存不足",
+    "serverOutOfMemory": "MoaWee 服务器内存不足，无法加载此模型。请选择更小的模型。",
+    "postProcessOutOfMemory": "MoaWee 服务器内存不足，无法使用此模型，转录内容已按原样粘贴。请选择更小的模型。"
   },
   "notices": {
     "errorOne": "{{n}} 个错误",
