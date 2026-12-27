@@ -12,7 +12,7 @@ This is a personal fork of [cjpais/Handy](https://github.com/cjpais/Handy), kept
 
 ### Your own server, with MoaWee
 
-MoaWee runs speech-to-text, translation, chat and text-to-speech models on a machine of your choice, down to a 4 GB Orange Pi Zero 3W. It is a separate project, with its own repository: [ArthurReboulSalze/MoaWee](https://github.com/ArthurReboulSalze/MoaWee). In Handy it is off until you turn it on, and your audio goes to your server on your network, not to a cloud service.
+MoaWee runs speech-to-text, translation, chat and text-to-speech models on a machine of your choice, down to a 4 GB Orange Pi Zero 3W. It is a separate project that is not public yet: it will be available soon. In Handy it is off until you turn it on, and your audio goes to your server on your network, not to a cloud service.
 
 - **Dictate through the server.** MoaWee sits on the Models page: turn it on, enter the server's address, and it transcribes instead of this computer, which loads no speech model meanwhile. Retrying an entry from the history and transcribing an audio file go through it too.
 - **Live dictation.** The server transcribes while you are still speaking, so the text is nearly ready when you stop: usually about a second later on the Orange Pi. With the Live overlay, you see the words as they come.
